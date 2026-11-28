@@ -20,11 +20,13 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
   await page.locator('#appVersionDisplay').waitFor();
-  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.15');
+  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.16');
   assert.equal(await page.locator('#dictCount').textContent(),String(sourceRows.length));
+  assert.equal(await page.locator('#gridRadius').inputValue(),'30');
+  assert.equal(await page.locator('#chipCount').textContent(),'tiles 2791');
   assert.match(await page.locator('#dictStatus').textContent(),/default/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page overflow '+width);
-  for(const id of ['tool','valueId','slotPos','slotAuto','stackPaint','brushRadius','toggleIds','idFontSize','hexSize','gridRadius','orientation','fit','center','copyBtn','pasteBtn','undoBtn','redoBtn','clear']){
+  for(const id of ['tool','valueId','slotPos','slotAuto','stackPaint','brushRadius','toggleIds','idFontSize','hexSize','gridRadius','orientation','fit','center','copyBtn','pasteBtn','pasteBoundaryQuick','undoBtn','redoBtn','clear']){
    const el=page.locator('#'+id);
    await el.scrollIntoViewIfNeeded();
    const visible=await el.evaluate(e=>{const r=e.getBoundingClientRect(), h=document.querySelector('#hudControls').getBoundingClientRect();return r.left>=h.left-2&&r.right<=h.right+2&&r.top>=h.top-2&&r.bottom<=h.bottom+2;});
@@ -34,7 +36,7 @@ try {
   await ids.uncheck();assert.equal(await ids.isChecked(),false);await ids.check();
   await page.locator('#toggleHud').click();assert.equal(await page.locator('#hudControls').isVisible(),false);
   await page.locator('#toggleHud').click();assert.equal(await page.locator('#hudControls').isVisible(),true);
-  for(const id of ['dictFile','restoreDict','bgFile','importFile','importBtn','export','exportPng','exportFullPng','mcpRun','mcpConnect','mcpDisconnect','applyToSel','saveNotes','applyColors','applyOverride','bgScale','gridOpacity','fillOpacity']){
+  for(const id of ['dictFile','restoreDict','bgFile','pasteBoundary','importFile','importBtn','export','exportPng','exportFullPng','mcpRun','mcpConnect','mcpDisconnect','applyToSel','saveNotes','applyColors','applyOverride','bgScale','gridOpacity','fillOpacity']){
    const el=page.locator('#'+id);await el.scrollIntoViewIfNeeded();assert(await el.isVisible(),id+' invisible');
    const rect=await el.boundingBox();assert(rect&&rect.x>=-2&&rect.x+rect.width<=width+2,id+' horizontal clipping '+width);
   }
@@ -77,6 +79,30 @@ try {
  await el('bgFile').setInputFiles({name:'background.png',mimeType:'image/png',buffer:png});
  await el('bgLock').check();
  for(const id of ['exportPng','exportFullPng','exportDict']){const event=page.waitForEvent('download');await el(id).click();const file=await event;assert((await readFile(await file.path())).length>0,id+' empty download');}
+ // Exercise the image clipboard path with a controlled PNG and browser clipboard mock.
+ await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=1200;c.height=800;const ctx=c.getContext('2d');ctx.fillStyle='#426648';ctx.fillRect(0,0,240,160);
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{read:async()=>[{types:['image/png'],getType:async()=>blob}]}});
+ });
+ await el('pasteBoundary').click();await page.waitForFunction(()=>document.getElementById('pasteBoundaryStatus').textContent.includes('imported, centered'));
+ const clipExport=page.waitForEvent('download');await el('export').click();const clipFile=await clipExport;
+ const pasted=JSON.parse(await readFile(await clipFile.path(),'utf8'));
+ assert(pasted.background.dataUrl.startsWith('data:image/png;base64,'));
+ assert.deepEqual(pasted.background.transform,{x:-1164,y:-776,scale:1.94});
+ assert(pasted.grid.radius>=30);
+ assert.equal(pasted.background.locked,true);assert.equal(pasted.background.opacity,1);assert.equal(pasted.tiles.length,json.tiles.length);
+ // Native paste event: no selected hex needed, no tile changes.
+ await page.evaluate(async()=>{
+   document.activeElement?.blur();
+   const c=document.createElement('canvas');c.width=96;c.height=64;const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   const transfer=new DataTransfer();transfer.items.add(new File([blob],'boundary.png',{type:'image/png'}));
+   window.dispatchEvent(new ClipboardEvent('paste',{clipboardData:transfer,cancelable:true}));
+ });
+ await page.waitForFunction(()=>!document.getElementById('pasteBoundary').disabled);
+ const nativeExport=page.waitForEvent('download');await el('export').click();const nativeFile=await nativeExport;
+ const native=JSON.parse(await readFile(await nativeFile.path(),'utf8'));assert.deepEqual(native.background.transform,{x:-192,y:-128,scale:4});assert(native.grid.radius>=30);
+ assert.equal(native.tiles.length,pasted.tiles.length);
  await el('restoreDict').click();assert.equal(await el('dictCount').textContent(),String(sourceRows.length));
  assert.deepEqual(errors,[]);
  await page.close();console.log('Core painting, notes, history, orientation, dictionary, MCP command, JSON and image exports passed');
