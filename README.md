@@ -1,5 +1,7 @@
 # Permaculture Hex Grid Design Map Editor
 
+**[Launch the live Hex Map Editor on Permaculture Works →](https://permaculture-works-website.dillonmichaellee.workers.dev/tools/hex-map)**
+
 A single-file HTML application for creating professional permaculture garden design maps using a hex grid system. Perfect for Permaculture Design Course students, professional designers, and home gardeners.
 
 ## Features
@@ -11,6 +13,10 @@ A single-file HTML application for creating professional permaculture garden des
 - **Export/Import**: Save and load your designs as JSON files
 - **Responsive Design**: Works seamlessly on phones, tablets, and computers
 - **Professional Output**: High-quality screenshots for design proposals
+
+## Built-in PermaGrid dictionary
+
+The single-file editor starts with the exact [PermaGrid v2.4 CSV](import-to-update/PermaGrid_Hex_Grid_IDs_v2.4_with_colors.csv): 166 type-specific IDs and colors (134 plants, 8 structures, 17 paths, 7 water features). No CSV upload or network connection is required. Importing a custom CSV replaces the active dictionary; use **Restore defaults** to return to the built-in one. Unknown IDs retain the existing fallback color behavior. Per-tile color overrides still take precedence. When updating the source CSV, also regenerate the embedded `DEFAULT_DICTIONARY_CSV` string in `index.html`; browser QC checks exact equality.
 
 ## Quick Start
 
