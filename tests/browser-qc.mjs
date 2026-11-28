@@ -20,7 +20,7 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
   await page.locator('#appVersionDisplay').waitFor();
-  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.16');
+  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.17');
   assert.equal(await page.locator('#dictCount').textContent(),String(sourceRows.length));
   assert.equal(await page.locator('#gridRadius').inputValue(),'30');
   assert.equal(await page.locator('#chipCount').textContent(),'tiles 2791');
@@ -92,6 +92,32 @@ try {
  assert.deepEqual(pasted.background.transform,{x:-1164,y:-776,scale:1.94});
  assert(pasted.grid.radius>=30);
  assert.equal(pasted.background.locked,true);assert.equal(pasted.background.opacity,1);assert.equal(pasted.tiles.length,json.tiles.length);
+ // Slider scales around the existing center, regardless of image size or offset.
+ async function exportMapState(){
+   const event=page.waitForEvent('download');await el('export').click();const file=await event;
+   return JSON.parse(await readFile(await file.path(),'utf8'));
+ }
+ const centerOf=(tr,w,h)=>[tr.x+w*tr.scale/2,tr.y+h*tr.scale/2];
+ const near=(a,b)=>assert(a.every((v,i)=>Math.abs(v-b[i])<1e-8),'background center moved: '+a+' vs '+b);
+ async function setScale(value){await el('bgScale').evaluate((e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));},value);}
+ for(const scale of [0.5,3.2,1.94]){
+   await setScale(scale);const state=await exportMapState();
+   assert.equal(state.background.transform.scale,scale);
+   near(centerOf(state.background.transform,1200,800),[0,0]);
+   assert.deepEqual(state.tiles,pasted.tiles);
+ }
+ // Move the anchor off-center via the existing cursor-anchored wheel behavior.
+ await el('bgLock').uncheck();await el('tool').selectOption('movebg');
+ await el('toggleHud').click();
+ const box=await el('c').boundingBox();await page.mouse.move(box.x+box.width*0.72,box.y+box.height*0.65);await page.mouse.wheel(0,-100);
+ const shifted=await exportMapState();const anchor=centerOf(shifted.background.transform,1200,800);
+ assert(Math.hypot(...anchor)>0.01,'expected deliberately offset background');
+ for(const scale of [0.7,2.4,1.1]){
+   await setScale(scale);const state=await exportMapState();
+   near(centerOf(state.background.transform,1200,800),anchor);
+   assert.equal(state.background.transform.scale,scale);
+   assert.deepEqual(state.tiles,pasted.tiles);
+ }
  // Native paste event: no selected hex needed, no tile changes.
  await page.evaluate(async()=>{
    document.activeElement?.blur();
