@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const html = await readFile(new URL('../index.html', import.meta.url));
+const server = createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const browser=await chromium.launch({headless:true});
+const url='http://127.0.0.1:'+server.address().port;
+const widths=[[320,568],[393,852],[768,1024],[1024,600],[1366,768],[1920,1080]];
+try {
+ for(const [width,height] of widths){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:width<=768,isMobile:width<=768,acceptDownloads:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(url);
+  await page.locator('#appVersionDisplay').waitFor();
+  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.14');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page overflow '+width);
+  for(const id of ['tool','valueId','slotPos','slotAuto','stackPaint','brushRadius','toggleIds','idFontSize','hexSize','gridRadius','orientation','fit','center','copyBtn','pasteBtn','undoBtn','redoBtn','clear']){
+   const el=page.locator('#'+id);
+   await el.scrollIntoViewIfNeeded();
+   const visible=await el.evaluate(e=>{const r=e.getBoundingClientRect(), h=document.querySelector('#hudControls').getBoundingClientRect();return r.left>=h.left-2&&r.right<=h.right+2&&r.top>=h.top-2&&r.bottom<=h.bottom+2;});
+   assert(visible,id+' clipped at '+width);
+  }
+  const ids=page.locator('#toggleIds');
+  await ids.uncheck();assert.equal(await ids.isChecked(),false);await ids.check();
+  await page.locator('#toggleHud').click();assert.equal(await page.locator('#hudControls').isVisible(),false);
+  await page.locator('#toggleHud').click();assert.equal(await page.locator('#hudControls').isVisible(),true);
+  for(const id of ['dictFile','bgFile','importFile','importBtn','export','exportPng','exportFullPng','mcpRun','mcpConnect','mcpDisconnect','applyToSel','saveNotes','applyColors','applyOverride','bgScale','gridOpacity','fillOpacity']){
+   const el=page.locator('#'+id);await el.scrollIntoViewIfNeeded();assert(await el.isVisible(),id+' invisible');
+   const rect=await el.boundingBox();assert(rect&&rect.x>=-2&&rect.x+rect.width<=width+2,id+' horizontal clipping '+width);
+  }
+  assert.equal(await page.locator('#mcpCard').evaluate(e=>e.parentElement.tagName),'ASIDE');
+  assert.deepEqual(errors,[],'runtime errors at '+width);
+  await page.close();
+  console.log('Responsive layout passed:',width,height);
+ }
+ const page=await browser.newPage({viewport:{width:1366,height:900},acceptDownloads:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ await page.goto(url);
+ const el=id=>page.locator('#'+id);
+ await el('toggleHud').click();
+ // Paint at center, switch types, notes, undo/redo and orientation.
+ const canvas=await el('c').boundingBox();assert(canvas);
+ await page.mouse.click(canvas.x+canvas.width/2,canvas.y+canvas.height/2);
+ await page.waitForFunction(()=>document.getElementById('chipCount').textContent.includes('1'));
+ await el('selNotes').fill('QC sample');await el('saveNotes').click();
+ await el('toggleHud').click();await el('undoBtn').click();await el('redoBtn').click();
+ await el('orientation').selectOption('flat');await el('fit').click();
+ // Dictionary and offline MCP command.
+ await el('dictFile').setInputFiles({name:'plants.csv',mimeType:'text/csv',buffer:Buffer.from('id,name,color\n12,Apple,#5bcf6a\n')});
+ await page.waitForFunction(()=>document.getElementById('dictCount').textContent.trim()==='1');
+ await el('mcpCommand').fill('paint path 1 radius 0 at -3,5');await el('mcpRun').click();
+ // JSON export and import.
+ const exported=page.waitForEvent('download');await el('export').click();const download=await exported;
+ const json=JSON.parse(await readFile(await download.path(),'utf8'));assert(json.tiles.length>=2);
+ assert(json.tiles.some(t=>t.notes==='QC sample'));assert(json.tiles.some(t=>t.type==='path'));
+ await el('importFile').setInputFiles({name:'map.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(json))});await el('importBtn').click();
+ // Tiny PNG background, image export, dictionary export.
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY2QAAAAASUVORK5CYII=','base64');
+ await el('bgFile').setInputFiles({name:'background.png',mimeType:'image/png',buffer:png});
+ await el('bgLock').check();
+ for(const id of ['exportPng','exportFullPng','exportDict']){const event=page.waitForEvent('download');await el(id).click();const file=await event;assert((await readFile(await file.path())).length>0,id+' empty download');}
+ assert.deepEqual(errors,[]);
+ await page.close();console.log('Core painting, notes, history, orientation, dictionary, MCP command, JSON and image exports passed');
+}finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
