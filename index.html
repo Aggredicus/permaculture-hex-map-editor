@@ -365,7 +365,7 @@
           </div>
           <div style="width: 140px;">
             <label>Grid radius</label>
-            <input id="gridRadius" type="number" min="1" max="200" step="1" value="18" />
+            <input id="gridRadius" type="number" min="1" max="200" step="1" value="30" />
           </div>
           <div style="width: 140px;">
             <label>Orientation</label>
@@ -2048,6 +2048,18 @@ function exportPlantDictionaryCSV() {
     // Announce results next to either button, including the HUD on small screens.
     boundaryPasteButtons.forEach(button=>button.title=message);
   }
+  // Keep the image aspect ratio and target roughly 48 hex-center spacings across
+  // its long edge. Cover every image corner with at least two spare rings.
+  function boundaryImageFit(width,height,hexSize,orientation,currentRadius) {
+    const scale=clamp(Math.round(48*Math.sqrt(3)*hexSize/Math.max(width,height)*100)/100,0.1,4);
+    const fitLayout={orientation,size:{x:hexSize,y:hexSize},origin:{x:0,y:0}};
+    const halfW=width*scale/2,halfH=height*scale/2;
+    const need=Math.max(...[-1,1].flatMap(x=>[-1,1].map(y=> {
+      const f=pixelToHexFractional(fitLayout,{x:x*halfW,y:y*halfH});
+      return Math.max(Math.abs(f.q),Math.abs(f.r),Math.abs(f.s));
+    })));
+    return {scale,x:-halfW,y:-halfH,radius:clamp(Math.max(30,currentRadius,Math.ceil(need)+2),30,200)};
+  }
   async function importBoundaryImage(blob) {
     if (!(blob instanceof Blob) || blob.type !== 'image/png' || blob.size === 0 || blob.size > 4_000_000) {
       throw Error('Choose a PNG image up to 4 MB, or use the background file upload.');
@@ -2077,15 +2089,17 @@ function exportPlantDictionaryCSV() {
     // Snapshot the pre-import state so undo restores the previous background.
     pushHistory();
     bgImage = img; bgDataUrl = dataUrl;
-    bgTransform = {x:-width/2,y:-height/2,scale:1};
+    const fit=boundaryImageFit(width,height,Number(hexSizeEl.value),orientationMode==='flat'?ORIENT_FLAT:ORIENT_POINTY,gridRadius);
+    gridRadius=fit.radius;gridRadiusEl.value=String(gridRadius);grid=generateHexagon(gridRadius);
+    bgTransform = {x:fit.x,y:fit.y,scale:fit.scale};
     bgOpacity = 1; bgLocked = true;
-    bgOpacityEl.value='1'; bgScaleEl.value='1'; bgLockEl.checked=true;
+    bgOpacityEl.value='1'; bgScaleEl.value=String(fit.scale); bgLockEl.checked=true;
     if (toolEl.value==='movebg') toolEl.value='select';
     const rect=stage.getBoundingClientRect();
-    cam.zoom=clamp(Math.min(Math.max(1,rect.width-48)/width,Math.max(1,rect.height-48)/height),0.2,4);
+    cam.zoom=clamp(Math.min(Math.max(1,rect.width-48)/(width*fit.scale),Math.max(1,rect.height-48)/(height*fit.scale)),0.2,4);
     cam.panX=rect.width/2;cam.panY=rect.height/2;
     pushHistory();draw();
-    reportBoundaryPaste('Boundary image imported, centered and locked. Existing hexes were kept.');
+    reportBoundaryPaste('Boundary image imported, centered and locked. Grid radius '+gridRadius+' ('+grid.length.toLocaleString()+' hexes). Existing hexes were kept.');
     return true;
   }
   async function pasteBoundaryImage(eventBlob=null) {
