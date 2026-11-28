@@ -18,6 +18,10 @@ A single-file HTML application for creating professional permaculture garden des
 
 The single-file editor starts with the exact [PermaGrid v2.4 CSV](import-to-update/PermaGrid_Hex_Grid_IDs_v2.4_with_colors.csv): 166 type-specific IDs and colors (134 plants, 8 structures, 17 paths, 7 water features). No CSV upload or network connection is required. Importing a custom CSV replaces the active dictionary; use **Restore defaults** to return to the built-in one. Unknown IDs retain the existing fallback color behavior. Per-tile color overrides still take precedence. When updating the source CSV, also regenerate the embedded `DEFAULT_DICTIONARY_CSV` string in `index.html`; browser QC checks exact equality.
 
+## Import a property boundary image
+
+Copy the aerial PNG from the Permaculture Works property boundary tool, then click **Paste map image** in the map toolbar or **Paste boundary image** under Background Map. The editor centers and locks the image without replacing painted hexes; confirm before replacing an existing background. Ctrl+V outside text fields also accepts PNG images. If your browser blocks clipboard access, download the PNG and use the Background Map file picker. The image contains the original boundary and scale bar, but does not set a real-world hex size automatically. Nothing is uploaded to the editor server by this feature.
+
 ## Quick Start
 
 1. Clone or download this repository
