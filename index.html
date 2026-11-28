@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
-  <title>Permaculture Hex Grid Map Editor v14.9.13 (Plants + Structures + Paths + Water)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Permaculture Hex Grid Map Editor v14.9.14 (Plants + Structures + Paths + Water)</title>
   <style>
     :root {
       --bg: #0f1216;
@@ -209,9 +209,63 @@
 
     .hint { color: var(--muted); font-size: 12px; }
 
+    /* Responsive workspace: preserve every control, permit intentional scrolling,
+       and constrain the toolbar to the visible stage instead of clipping it. */
+    .app { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); grid-template-rows: minmax(0, 1fr); }
+    .stage, .panel { min-width: 0; min-height: 0; }
+    .stage { touch-action: auto; }
+    canvas { touch-action: none; }
+    .hud { right: 12px; width: auto; max-width: none; max-height: calc(100% - 24px); padding: 8px; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; z-index: 2; touch-action: pan-y; }
+    .hud-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; min-width: 0; }
+    .hud-bar .hint { flex: 1; }
+    .hud-scroll { display: flex; flex-wrap: wrap; gap: 8px; min-height: 0; max-height: min(34vh, 320px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 3px 3px 5px; touch-action: pan-y; }
+    .hud-scroll[hidden] { display: none; }
+    .hud .group { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; max-width: 100%; border-right: 0; border-bottom: 1px solid var(--stroke); padding: 0 0 8px; align-items: end; }
+    .hud .group:last-child { border-bottom: 0; padding-bottom: 0; }
+    .hud .group > div { min-width: 0 !important; width: auto !important; flex: 1 1 100px; max-width: 100%; }
+    .hud .group:first-child > div:first-child { flex-basis: 175px; }
+    .hud .group:first-child > div:nth-child(4), .hud .group:first-child > div:nth-child(5), .hud .group:first-child > div:nth-child(7) { flex-basis: 96px; align-self: center; }
+    .hud .group label { overflow-wrap: anywhere; }
+    .hud .group .chiprow { flex: 1 1 170px; }
+    .hud .group .btn { flex: 1 1 64px; }
+    .hud .btn, .panel .btn { white-space: normal; line-height: 1.25; min-width: 0; }
+    .panel { overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+    .panel .card, .panel .title > *, .panel .row > *, .panel .row3 > *, .panel .kvs > * { min-width: 0; }
+    .panel .title { flex-wrap: wrap; }
+    .panel .row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .panel .row3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .panel .kvs { grid-template-columns: minmax(0, 44%) minmax(0, 1fr); overflow-wrap: anywhere; }
+    .panel div[style*="display:flex"] { flex-wrap: wrap; min-width: 0; }
+    .panel input[type="file"], .panel input[type="range"] { max-width: 100%; width: 100%; min-width: 0; }
+    .legendName { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .panel .footnote, .panel .hint, .panel .kbd { overflow-wrap: anywhere; }
+    a.workspace-jump { color: var(--accent); text-decoration: none; }
+    .panel-jump { display: none; }
+    :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    input[type="checkbox"] { accent-color: #6ee7ff; width: 17px; height: 17px; flex: none; }
     @media (max-width: 980px) {
-      .app { grid-template-columns: 1fr; }
-      .panel { border-top: 1px solid var(--stroke); }
+      .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+      .stage { height: clamp(340px, 70dvh, 720px); border-right: none; }
+      .panel { border-top: 1px solid var(--stroke); overflow: visible; }
+      .panel-jump { display: inline-flex; }
+      .hud { left: 8px; right: 8px; top: 8px; max-height: calc(100% - 16px); }
+      .hud-scroll { max-height: min(30dvh, 230px); }
+      .hud-bar .btn { min-height: 44px; }
+      .hud .group > div { flex-basis: 96px; }
+      .panel .row, .panel .row3 { grid-template-columns: repeat(auto-fit,minmax(min(100%, 135px),1fr)); }
+      .panel .card { padding: 11px; }
+    }
+    @media (max-width: 420px) {
+      .panel { padding: 9px; }
+      .hud .group:first-child > div:first-child { flex-basis: 100%; }
+      .hud-bar .hint { font-size: 11px; }
+      .hud .group .btn { flex-basis: 72px; }
+    }
+    @media (pointer: coarse) {
+      .btn, .btn.tiny { min-height: 44px; }
+      input[type="number"], input[type="text"], select, textarea { min-height: 44px; font-size: 16px; }
+      input[type="checkbox"] { width: 20px; height: 20px; }
+      label:has(input[type="checkbox"]) { min-height: 44px; }
     }
   
     /* MCP / Inspector */
@@ -242,6 +296,12 @@
       <canvas id="c"></canvas>
 
       <div class="hud">
+        <div class="hud-bar">
+          <span class="hint">Map controls · scroll for more</span>
+          <a class="btn tiny workspace-jump panel-jump" href="#editor-panels">Panels ↓</a>
+          <button type="button" class="btn tiny" id="toggleHud" aria-expanded="true" aria-controls="hudControls">Collapse tools</button>
+        </div>
+        <div class="hud-scroll" id="hudControls" tabindex="0" role="region" aria-label="Map controls">
         <div class="group">
           <div style="min-width: 170px;">
             <label>Tool</label>
@@ -330,10 +390,12 @@
           <button class="btn tiny" id="redoBtn">Redo</button>
           <button class="btn tiny danger" id="clear">Clear map</button>
         </div>
+        </div>
       </div>
     </div>
 
-    <aside class="panel">
+    <aside class="panel" id="editor-panels" aria-label="Editor panels">
+      <a class="btn workspace-jump panel-jump" href="#stage" style="margin-bottom:10px;">↑ Back to map</a>
       <div class="card" id="versionManagerPanel">
         <div class="title">
           <div>
@@ -343,7 +405,7 @@
         </div>
 
         <div class="kvs">
-          <div>Version</div><div class="mono" id="appVersionDisplay">v14.9.13</div>
+          <div>Version</div><div class="mono" id="appVersionDisplay">v14.9.14</div>
           <div>License</div><div class="mono">© Copyleft 2026</div>
           <div>Author</div><div>Dillon Lee</div>
           <div>Co-author</div><div>ChatGPT — Model: GPT 5.4 Thinking</div>
@@ -565,7 +627,22 @@
         <div class="title">
           <div>
             <h2>Import / Export Map</h2>
-            <div class="sub">JSON includes
+            <div class="sub">JSON includes all painted tiles + notes + defaults.</div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn primary" id="export">Export JSON</button>
+          <input id="importFile" type="file" accept=".json,application/json" />
+          <button class="btn" id="importBtn">Import JSON</button>
+        </div>
+
+        <div class="sep"></div>
+        <div class="footnote">
+          Shortcuts: <span class="kbd">C</span> copy selection, <span class="kbd">V</span> paste, <span class="kbd">Z</span> undo, <span class="kbd">Y</span> redo, <span class="kbd">Esc</span> clear selection, <span class="kbd">Shift</span> drag pan.
+        </div>
+      </div>
+
       <div class="card" id="mcpCard">
         <div class="title">
           <div>
@@ -633,22 +710,6 @@ toggle at 2,-1
           If you connect a bridge server, it can call these tools/resources over WebSocket.
         </div>
       </div>
- all painted tiles + notes + defaults.</div>
-          </div>
-        </div>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn primary" id="export">Export JSON</button>
-          <input id="importFile" type="file" accept=".json,application/json" />
-          <button class="btn" id="importBtn">Import JSON</button>
-        </div>
-
-        <div class="sep"></div>
-        <div class="footnote">
-          Shortcuts: <span class="kbd">C</span> copy selection, <span class="kbd">V</span> paste, <span class="kbd">Z</span> undo, <span class="kbd">Y</span> redo, <span class="kbd">Esc</span> clear selection, <span class="kbd">Shift</span> drag pan.
-        </div>
-      </div>
-
       <div class="card">
         <div class="title">
           <div>
@@ -671,7 +732,7 @@ toggle at 2,-1
 <script>
 (() => {
   // REGION: state-model
-  const APP_VERSION = "v14.9.13";
+  const APP_VERSION = "v14.9.14";
   const SQRT3 = Math.sqrt(3);
   const ORIENT_POINTY = { f0: SQRT3, f1: SQRT3/2, f2: 0.0, f3: 3/2, b0: SQRT3/3, b1: -1/3, b2: 0.0, b3: 2/3, start_angle: 0.5 };
   const ORIENT_FLAT   = { f0: 3/2,  f1: 0.0,      f2: SQRT3/2, f3: SQRT3, b0: 2/3,     b1: 0.0,  b2: -1/3, b3: SQRT3/3, start_angle: 0.0 };
@@ -1903,6 +1964,13 @@ function exportPlantDictionaryCSV() {
     });
   }
   window.addEventListener('resize', resize);
+  const toggleHud = document.getElementById('toggleHud');
+  const hudControls = document.getElementById('hudControls');
+  toggleHud.addEventListener('click', () => {
+    hudControls.hidden = !hudControls.hidden;
+    toggleHud.setAttribute('aria-expanded', String(!hudControls.hidden));
+    toggleHud.textContent = hudControls.hidden ? 'Show tools' : 'Collapse tools';
+  });
 
   // Prevent UI interactions from propagating to the stage/grid handlers
   const stopStageHit = (e) => { e.stopPropagation(); };
@@ -2369,7 +2437,9 @@ function exportPlantDictionaryCSV() {
     if (pointers.size === 2) {
       const pts = Array.from(pointers.values());
       const dx = pts[0].x - pts[1].x, dy = pts[0].y - pts[1].y;
-      pinchStart = { dist: Math.hypot(dx, dy), zoom: cam.zoom, panX: cam.panX, panY: cam.panY, midX: (pts[0].x + pts[1].x)/2, midY: (pts[0].y + pts[1].y)/2 };
+      isDragging = false;
+      movingBg = false;
+      pinchStart = { dist: Math.max(1, Math.hypot(dx, dy)), zoom: cam.zoom, panX: cam.panX, panY: cam.panY, midX: (pts[0].x + pts[1].x)/2, midY: (pts[0].y + pts[1].y)/2 };
       return;
     }
 
@@ -2443,8 +2513,7 @@ if (altStrokeActive) {
     movingBg = false;
     bgDragStart = null;
     bgTransformStart = null;
-    if (!isDragging) return;
-
+    // Commit Alt-stroke even when pointerdown intentionally returned before starting a drag.
     // Commit Alt-stroke as a single undoable step
     if (altStrokeActive) {
       if (altStrokeChanged) pushHistory();
@@ -2457,6 +2526,7 @@ if (altStrokeActive) {
       camStart = null;
       return;
     }
+    if (!isDragging || !dragStart || !camStart) return;
 
     const p = screenPoint(e);
     const dx = p.x - dragStart.x, dy = p.y - dragStart.y;
@@ -2504,7 +2574,16 @@ if (altStrokeActive) {
   stage.addEventListener('pointercancel', (e) => {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStart = null;
+    if (altStrokeActive && altStrokeChanged) pushHistory();
+    altStrokeActive = false;
+    altStrokeKeys = new Set();
+    altStrokeChanged = false;
+    movingBg = false;
+    bgDragStart = null;
+    bgTransformStart = null;
     isDragging = false;
+    dragStart = null;
+    camStart = null;
   });
 
   stage.addEventListener('wheel', (e) => {
@@ -2540,7 +2619,7 @@ if (altStrokeActive) {
   }, { passive: false });
 
   window.addEventListener('keydown', async (e) => {
-    if (isTypingInUI()) return;
+    if (isTypingInUI() || e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === 'Escape') { clearSelection(); return; }
 
