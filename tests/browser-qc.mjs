@@ -20,7 +20,7 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
   await page.locator('#appVersionDisplay').waitFor();
-  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.18');
+  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.19');
   assert.equal(await page.locator('#dictCount').textContent(),String(sourceRows.length));
   assert.equal(await page.locator('#gridRadius').inputValue(),'30');
   assert.equal(await page.locator('#chipCount').textContent(),'tiles 2791');
@@ -29,12 +29,14 @@ try {
   assert(await page.locator('#bgLock').isChecked());
   assert.match(await page.locator('#dictStatus').textContent(),/default/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page overflow '+width);
-  for(const id of ['tool','valueId','slotPos','slotAuto','stackPaint','brushRadius','toggleIds','idFontSize','hexSize','gridRadius','orientation','fit','center','copyBtn','pasteBtn','pasteBoundaryQuick','undoBtn','redoBtn','clear']){
+  for(const id of ['tool','valueId','slotPos','slotAuto','stackPaint','brushRadius','toggleIds','idFontSize','hexSize','gridRadius','orientation','fit','center','copyBtn','pasteBtn','undoBtn','redoBtn','pasteBoundaryQuick','clear']){
    const el=page.locator('#'+id);
    await el.scrollIntoViewIfNeeded();
    const visible=await el.evaluate(e=>{const r=e.getBoundingClientRect(), h=document.querySelector('#hudControls').getBoundingClientRect();return r.left>=h.left-2&&r.right<=h.right+2&&r.top>=h.top-2&&r.bottom<=h.bottom+2;});
    assert(visible,id+' clipped at '+width);
   }
+  assert.equal(await page.locator('#pasteBoundaryQuick').textContent(),'Paste map');
+  assert(await page.locator('#pasteBoundaryQuick').evaluate(e=>e.previousElementSibling?.id==='redoBtn'&&e.nextElementSibling?.id==='clear'));
   const pair=await page.evaluate(()=>{const h=document.getElementById('hexSize').getBoundingClientRect(),f=document.getElementById('idFontSize').getBoundingClientRect();return {sameRow:Math.abs(h.top-f.top)<1,adjacent:h.right<=f.left+1,hexWidth:h.width,fontWidth:f.width};});
   assert(pair.sameRow&&pair.adjacent&&pair.hexWidth>40&&pair.fontWidth>40,'size controls not adjacent at '+width);
   const ids=page.locator('#toggleIds');
@@ -92,6 +94,8 @@ try {
    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{read:async()=>[{types:['image/png'],getType:async()=>blob}]}});
  });
  await el('pasteBoundary').click();await page.waitForFunction(()=>document.getElementById('pasteBoundaryStatus').textContent.includes('imported, centered'));
+ await page.waitForFunction(()=>{const b=document.getElementById('pasteBoundaryQuick');return !b.disabled&&b.textContent==='Paste map';});
+ assert.equal(await el('pasteBoundaryQuick').textContent(),'Paste map');
  const clipExport=page.waitForEvent('download');await el('export').click();const clipFile=await clipExport;
  const pasted=JSON.parse(await readFile(await clipFile.path(),'utf8'));
  assert(pasted.background.dataUrl.startsWith('data:image/png;base64,'));
