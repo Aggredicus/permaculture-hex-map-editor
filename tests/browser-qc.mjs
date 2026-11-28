@@ -13,14 +13,14 @@ const server = createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true});
 const url='http://127.0.0.1:'+server.address().port;
-const widths=[[320,568],[393,852],[768,1024],[1024,600],[1366,768],[1920,1080]];
+const widths=[[320,568],[393,852],[768,1024],[1024,600],[1280,748],[1366,768],[1920,1080]];
 try {
  for(const [width,height] of widths){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<=768,isMobile:width<=768,acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
   await page.locator('#appVersionDisplay').waitFor();
-  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.17');
+  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.18');
   assert.equal(await page.locator('#dictCount').textContent(),String(sourceRows.length));
   assert.equal(await page.locator('#gridRadius').inputValue(),'30');
   assert.equal(await page.locator('#chipCount').textContent(),'tiles 2791');
@@ -32,6 +32,8 @@ try {
    const visible=await el.evaluate(e=>{const r=e.getBoundingClientRect(), h=document.querySelector('#hudControls').getBoundingClientRect();return r.left>=h.left-2&&r.right<=h.right+2&&r.top>=h.top-2&&r.bottom<=h.bottom+2;});
    assert(visible,id+' clipped at '+width);
   }
+  const pair=await page.evaluate(()=>{const h=document.getElementById('hexSize').getBoundingClientRect(),f=document.getElementById('idFontSize').getBoundingClientRect();return {sameRow:Math.abs(h.top-f.top)<1,adjacent:h.right<=f.left+1,hexWidth:h.width,fontWidth:f.width};});
+  assert(pair.sameRow&&pair.adjacent&&pair.hexWidth>40&&pair.fontWidth>40,'size controls not adjacent at '+width);
   const ids=page.locator('#toggleIds');
   await ids.uncheck();assert.equal(await ids.isChecked(),false);await ids.check();
   await page.locator('#toggleHud').click();assert.equal(await page.locator('#hudControls').isVisible(),false);

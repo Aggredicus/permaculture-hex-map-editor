@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Permaculture Hex Grid Map Editor v14.9.17 (Plants + Structures + Paths + Water)</title>
+  <title>Permaculture Hex Grid Map Editor v14.9.18 (Plants + Structures + Paths + Water)</title>
   <style>
     :root {
       --bg: #0f1216;
@@ -227,6 +227,8 @@
     .hud .group:first-child > div:nth-child(4), .hud .group:first-child > div:nth-child(5), .hud .group:first-child > div:nth-child(7) { flex-basis: 96px; align-self: center; }
     .hud .group label { overflow-wrap: anywhere; }
     .hud .group .chiprow { flex: 1 1 170px; }
+    .hud .group > .size-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; flex: 2 1 192px; }
+    .hud .size-pair > div, .hud .size-pair input { min-width: 0; width: 100%; }
     .hud .group .btn { flex: 1 1 64px; }
     .hud .btn, .panel .btn { white-space: normal; line-height: 1.25; min-width: 0; }
     .panel { overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
@@ -350,18 +352,20 @@
               <span style="font-size:12px; opacity:.9;">Show IDs</span>
             </label>
           </div>
-          <div style="width: 120px;">
-            <label>Font size</label>
-            <input id="idFontSize" type="number" min="6" max="72" step="1" value="13" />
-          </div>
 
 
         </div>
 
         <div class="group">
-          <div style="width: 120px;">
-            <label>Hex size</label>
-            <input id="hexSize" type="number" min="8" max="90" step="1" value="28" />
+          <div class="size-pair">
+            <div>
+              <label for="hexSize">Hex size</label>
+              <input id="hexSize" type="number" min="8" max="90" step="1" value="28" />
+            </div>
+            <div>
+              <label for="idFontSize">Font size</label>
+              <input id="idFontSize" type="number" min="6" max="72" step="1" value="13" />
+            </div>
           </div>
           <div style="width: 140px;">
             <label>Grid radius</label>
@@ -406,7 +410,7 @@
         </div>
 
         <div class="kvs">
-          <div>Version</div><div class="mono" id="appVersionDisplay">v14.9.17</div>
+          <div>Version</div><div class="mono" id="appVersionDisplay">v14.9.18</div>
           <div>License</div><div class="mono">© Copyleft 2026</div>
           <div>Author</div><div>Dillon Lee</div>
           <div>Co-author</div><div>ChatGPT — Model: GPT 5.4 Thinking</div>
@@ -736,7 +740,7 @@ toggle at 2,-1
 <script>
 (() => {
   // REGION: state-model
-  const APP_VERSION = "v14.9.17";
+  const APP_VERSION = "v14.9.18";
   // Generated from import-to-update/PermaGrid_Hex_Grid_IDs_v2.4_with_colors.csv; checked by browser QC.
   const DEFAULT_DICTIONARY_CSV = "type,id,name,color\nplant,1,Black Locust,#DEDED7\nplant,2,American Ginseng,#398839\nplant,3,Sugar Maple,#3FA63F\nplant,4,White Oak,#EBEBDF\nplant,5,American Beech,#3D9E3D\nplant,6,Pawpaw,#40AF40\nplant,7,Serviceberry,#388038\nplant,8,Hazelnut,#3A893A\nplant,9,Shiitake,#43BE43\nplant,10,Elderberry,#562679\nplant,11,Black Walnut,#1F1F3C\nplant,12,Jerusalem Artichoke,#3B903B\nplant,13,Comfrey,#3A8A3A\nplant,14,Anise Hyssop,#3FAB3F\nplant,15,Garlic,#3A8A3A\nplant,16,Corn,#3B8E3B\nplant,17,Blueberry,#3781CC\nplant,18,Raspberry,#C83232\nplant,19,Apple,#3FAC3F\nplant,20,Chestnut,#388038\nplant,21,American Persimmon,#398539\nplant,22,Pear,#3FA73F\nplant,23,Plum,#8031B8\nplant,24,Sour Cherry,#C93A3A\nplant,25,Peach,#388238\nplant,26,Hardy Apricot,#4CC44C\nplant,27,Quince,#4CC44C\nplant,28,Asian Pear,#41B641\nplant,29,Hardy Kiwi,#3EA13E\nplant,30,Grapevine (cold-hardy),#602B86\nplant,31,Honeyberry / Haskap,#4BC44B\nplant,32,American Plum,#692E93\nplant,33,Black Currant,#AD3535\nplant,34,Gooseberry,#41BC41\nplant,35,Butternut / Heartnut,#40B140\nplant,36,Wild Strawberry,#B23131\nplant,37,Juneberry / Serviceberry (cultivar),#41B841\nplant,38,Aronia / Chokeberry,#3EA23E\nplant,39,American Cranberrybush,#CA3535\nplant,40,Nannyberry,#3A8C3A\nplant,41,Red-osier Dogwood,#C03737\nplant,42,Wild Grape,#5C2A80\nplant,43,Groundnut,#40B440\nplant,44,Beach Plum,#7F31B7\nplant,45,Mulberry,#47C147\nplant,46,Blackberry (hardy),#441E5F\nplant,47,Sea Buckthorn,#3B903B\nplant,48,Rose (hips),#D45C5C\nplant,49,Honey Locust,#B3DAB3\nplant,50,Yarrow,#D5D5BA\nplant,51,Echinacea / Purple Coneflower,#8D41C3\nplant,52,Bee Balm / Wild Bergamot,#CF4545\nplant,53,Calendula,#DC8344\nplant,54,Chamomile,#E1DB93\nplant,55,Peppermint,#3B913B\nplant,56,Lemon Balm,#3EA53E\nplant,57,Valerian,#387F38\nplant,58,Skullcap,#49C249\nplant,59,Stinging Nettle,#398639\nplant,60,Chives,#3B8F3B\nplant,61,Horseradish,#4DC54D\nplant,62,Ramps,#40B240\nplant,63,Goldenseal,#D0B945\nplant,64,Winter Squash,#3FA63F\nplant,65,Zucchini / Summer Squash,#40B140\nplant,66,Pole Bean,#4BC34B\nplant,67,Dry Bean,#398439\nplant,68,Pea,#42BD42\nplant,69,Sunflower,#DBCE3A\nplant,70,Potato,#3EA13E\nplant,71,Sweet Potato,#388238\nplant,72,Tomato,#3B8E3B\nplant,73,Pepper,#3D993D\nplant,74,Lettuce,#4BC44B\nplant,75,Kale,#4BC44B\nplant,76,Carrot,#3D9A3D\nplant,77,Onion,#3B8E3B\nplant,78,White Clover,#D6D6C7\nplant,100,Unknown Tree,#388738\nplant,101,Asparagus,#398439\nplant,102,Basil,#3D9A3D\nplant,103,Calendula,#DC8344\nplant,104,Cantaloupe,#3A8D3A\nplant,105,Carrot,#3D9A3D\nplant,106,Chamomile,#E1DB93\nplant,107,Chives,#3B8F3B\nplant,108,Cilantro,#398539\nplant,109,Corn - Gourmet Popcorn,#46C046\nplant,110,Corn - Hopi Maize,#3B923B\nplant,111,Corn - Snow Puff Popcorn,#40B140\nplant,112,Corn - Sweet Corn,#48C248\nplant,113,Cucumber,#388038\nplant,114,Daisy,#3EA43E\nplant,115,Fennel,#41BD41\nplant,116,Forget Me Not,#41B641\nplant,117,Foxglove,#3B913B\nplant,118,Garden Bean,#3A893A\nplant,119,Honeydew,#3B923B\nplant,120,Kale,#4BC44B\nplant,121,Lavender,#9950CD\nplant,122,Lemon Balm,#3EA53E\nplant,123,Lettuce,#4BC44B\nplant,124,Marigold,#E98C4A\nplant,125,Mesclun,#3A8D3A\nplant,126,Morning Glory,#3D993D\nplant,127,Nasturtium,#40B140\nplant,128,Onion (Bunching),#41BB41\nplant,129,Oregano,#3EA23E\nplant,130,Parsley,#45BF45\nplant,131,Parsley,#45BF45\nplant,132,Pea - Burpeeana Early,#41B641\nplant,133,Pea - Dual Peas,#40AF40\nplant,134,Pea - Spring Peas,#3FAB3F\nplant,135,Pea - Sugar Daddy,#43BE43\nplant,136,Pea - Sweet,#47C047\nplant,137,Pepper - Cayenne Long Slim Red,#CF4545\nplant,138,Pepper - Cubanelle,#3C933C\nplant,139,Pepper - Grand Bell Mix,#3FAA3F\nplant,140,Poppies,#41B941\nplant,141,Radish,#3A8C3A\nplant,142,Rainbow Carrots,#4BC34B\nplant,143,Rosemary,#C94A4A\nplant,144,Sage,#3A8D3A\nplant,145,Snapdragon,#3FAA3F\nplant,146,Squash - Butternut,#3FAC3F\nplant,147,Summer Squash 'Green Eggs',#37BE37\nplant,148,Thyme,#44BF44\nplant,149,Tomato - Big Boy Hybrid Heirloom,#4CC44C\nplant,150,Tomato - Black Sea Man,#202040\nplant,151,Tomato - Monster,#388038\nplant,152,Tomato - Yellow Pear,#D9CE57\nplant,153,Wildflower Mix (Shade),#3A8C3A\nplant,154,Wildflower Mix (Sunny),#40B440\nplant,155,Zucchini,#3EA03E\npath,1,Woodchip Pathway,#8E4C21\npath,2,Stone Pathway,#BA7924\npath,3,Swale,#834220\npath,4,Berm,#A66423\npath,5,Concrete,#B77724\npath,6,Asphault,#D29725\npath,7,Road,#CB8E25\npath,8,Contour Line (730ft),#E6E6E6\npath,9,Contour Line (720ft),#D3D3D3\npath,10,Contour Line (710ft),#C0C0C0\npath,11,Contour Line (700ft),#ADADAD\npath,12,Contour Line (690ft),#9A9A9A\npath,13,Contour Line (680ft),#888888\npath,14,Contour Line (670ft),#757575\npath,15,Contour Line (660ft),#626262\npath,16,Contour Line (650ft),#4F4F4F\npath,17,Contour Line (640ft),#3C3C3C\nwater,1,Water Spigot,#1E6791\nwater,2,Rain Barrel,#2366A7\nwater,3,Pond,#2860BD\nwater,4,Cistern,#2760BB\nwater,5,River,#20679A\nwater,6,Lake,#2266A4\nwater,7,Storm Drain,#2564AF\nstructure,1,Building,#882CA1\nstructure,2,Wall,#4C2676\nstructure,3,Fire Pit,#57287F\nstructure,4,Utility Pole,#822C9D\nstructure,5,Stairs,#AD2FB6\nstructure,6,Patio,#682A8C\nstructure,7,Deck,#802C9C\nstructure,8,Property Boundary,#722B92";
   const SQRT3 = Math.sqrt(3);
