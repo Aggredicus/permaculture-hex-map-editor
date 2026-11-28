@@ -4,6 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const html = await readFile(new URL('../index.html', import.meta.url));
+const csv = await readFile(new URL('../import-to-update/PermaGrid_Hex_Grid_IDs_v2.4_with_colors.csv', import.meta.url),'utf8');
+const sourceText=html.toString('utf8');
+const embedded=sourceText.match(/const DEFAULT_DICTIONARY_CSV = ("(?:[^"\\]|\\.)*");/);
+assert(embedded && JSON.parse(embedded[1])===csv,'built-in dictionary must match source CSV exactly');
+const sourceRows=csv.trim().split(/\r?\n/).slice(1).map(r=>r.split(','));
 const server = createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true});
@@ -15,7 +20,9 @@ try {
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url);
   await page.locator('#appVersionDisplay').waitFor();
-  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.14');
+  assert.equal(await page.locator('#appVersionDisplay').textContent(),'v14.9.15');
+  assert.equal(await page.locator('#dictCount').textContent(),String(sourceRows.length));
+  assert.match(await page.locator('#dictStatus').textContent(),/default/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page overflow '+width);
   for(const id of ['tool','valueId','slotPos','slotAuto','stackPaint','brushRadius','toggleIds','idFontSize','hexSize','gridRadius','orientation','fit','center','copyBtn','pasteBtn','undoBtn','redoBtn','clear']){
    const el=page.locator('#'+id);
@@ -27,7 +34,7 @@ try {
   await ids.uncheck();assert.equal(await ids.isChecked(),false);await ids.check();
   await page.locator('#toggleHud').click();assert.equal(await page.locator('#hudControls').isVisible(),false);
   await page.locator('#toggleHud').click();assert.equal(await page.locator('#hudControls').isVisible(),true);
-  for(const id of ['dictFile','bgFile','importFile','importBtn','export','exportPng','exportFullPng','mcpRun','mcpConnect','mcpDisconnect','applyToSel','saveNotes','applyColors','applyOverride','bgScale','gridOpacity','fillOpacity']){
+  for(const id of ['dictFile','restoreDict','bgFile','importFile','importBtn','export','exportPng','exportFullPng','mcpRun','mcpConnect','mcpDisconnect','applyToSel','saveNotes','applyColors','applyOverride','bgScale','gridOpacity','fillOpacity']){
    const el=page.locator('#'+id);await el.scrollIntoViewIfNeeded();assert(await el.isVisible(),id+' invisible');
    const rect=await el.boundingBox();assert(rect&&rect.x>=-2&&rect.x+rect.width<=width+2,id+' horizontal clipping '+width);
   }
@@ -40,11 +47,19 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto(url);
  const el=id=>page.locator('#'+id);
+ // Verify the full built-in dictionary via the actual CSV export.
+ const defaultDownload=page.waitForEvent('download');await el('exportDict').click();const defaultFile=await defaultDownload;
+ const exportedRows=(await readFile(await defaultFile.path(),'utf8')).trim().split(/\r?\n/).slice(1).map(r=>r.replace(/"/g,'').toLowerCase()).sort();
+ assert.deepEqual(exportedRows,sourceRows.map(r=>r.join(',').toLowerCase()).sort());
+ await el('clearDict').click();assert.equal(await el('dictCount').textContent(),'0');
+ await el('restoreDict').click();assert.equal(await el('dictCount').textContent(),String(sourceRows.length));
  await el('toggleHud').click();
  // Paint at center, switch types, notes, undo/redo and orientation.
  const canvas=await el('c').boundingBox();assert(canvas);
  await page.mouse.click(canvas.x+canvas.width/2,canvas.y+canvas.height/2);
  await page.waitForFunction(()=>document.getElementById('chipCount').textContent.includes('1'));
+ assert.equal(await el('selName').textContent(),'Black Locust');
+ assert.equal((await el('selColor').textContent()).toLowerCase(),'#deded7');
  await el('selNotes').fill('QC sample');await el('saveNotes').click();
  await el('toggleHud').click();await el('undoBtn').click();await el('redoBtn').click();
  await el('orientation').selectOption('flat');await el('fit').click();
@@ -62,6 +77,7 @@ try {
  await el('bgFile').setInputFiles({name:'background.png',mimeType:'image/png',buffer:png});
  await el('bgLock').check();
  for(const id of ['exportPng','exportFullPng','exportDict']){const event=page.waitForEvent('download');await el(id).click();const file=await event;assert((await readFile(await file.path())).length>0,id+' empty download');}
+ await el('restoreDict').click();assert.equal(await el('dictCount').textContent(),String(sourceRows.length));
  assert.deepEqual(errors,[]);
  await page.close();console.log('Core painting, notes, history, orientation, dictionary, MCP command, JSON and image exports passed');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
