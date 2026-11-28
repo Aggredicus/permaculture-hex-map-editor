@@ -94,6 +94,7 @@ try {
    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{read:async()=>[{types:['image/png'],getType:async()=>blob}]}});
  });
  await el('pasteBoundary').click();await page.waitForFunction(()=>document.getElementById('pasteBoundaryStatus').textContent.includes('imported, centered'));
+ await page.waitForFunction(()=>{const b=document.getElementById('pasteBoundaryQuick');return !b.disabled&&b.textContent==='Paste map';});
  assert.equal(await el('pasteBoundaryQuick').textContent(),'Paste map');
  const clipExport=page.waitForEvent('download');await el('export').click();const clipFile=await clipExport;
  const pasted=JSON.parse(await readFile(await clipFile.path(),'utf8'));
