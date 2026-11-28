@@ -589,24 +589,24 @@
 
         <div>
           <label>Background opacity</label>
-          <input id="bgOpacity" type="range" min="0" max="1" step="0.01" value="0.60"/>
+          <input id="bgOpacity" type="range" min="0" max="1" step="0.01" value="1.00"/>
         </div>
 
         <div style="margin-top:10px;">
           <label>Grid line opacity</label>
-          <input id="gridOpacity" type="range" min="0" max="1" step="0.01" value="1.00"/>
+          <input id="gridOpacity" type="range" min="0" max="1" step="0.01" value="0.40"/>
         </div>
 
         <div style="margin-top:10px;">
           <label>Hex fill opacity</label>
-          <input id="fillOpacity" type="range" min="0" max="1" step="0.01" value="1.00"/>
+          <input id="fillOpacity" type="range" min="0" max="1" step="0.01" value="0.80"/>
         </div>
 
         <div class="sep"></div>
 
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
           <label style="margin:0; display:flex; gap:8px; align-items:center;">
-            <input id="bgLock" type="checkbox" />
+            <input id="bgLock" type="checkbox" checked />
             <span class="hint">Lock background</span>
           </label>
         </div>
@@ -616,7 +616,7 @@
         <div class="row">
           <div>
             <label for="bgScale">Background scale (centered)</label>
-            <input id="bgScale" type="range" min="0.1" max="4" step="0.01" value="1.00"/>
+            <input id="bgScale" type="range" min="0.1" max="4" step="0.01" value="3.00"/>
           </div>
           <div>
             <label>Scale step (wheel)</label>
@@ -908,19 +908,19 @@ const bgLockEl = document.getElementById('bgLock');
 
   let orientationMode = 'pointy';
   let layout = { orientation: ORIENT_POINTY, size: { x: Number(hexSizeEl.value), y: Number(hexSizeEl.value) }, origin: { x: 0, y: 0 } };
-  let cam = { panX: 0, panY: 0, zoom: 1.0 };
+  let cam = { panX: 0, panY: 0, zoom: 0.5 };
 
   // Background image layer (base map)
   let bgImage = null;               // HTMLImageElement
   let bgDataUrl = null;             // persisted as data URL for export/import/undo
-  let bgTransform = { x: 0, y: 0, scale: 1 }; // world-space transform (inside camera)
-  let bgOpacity = 0.60;
-  let gridOpacity = 1.00;
-  let fillOpacity = 1.00; // multiplies default fill alpha
+  let bgTransform = { x: 0, y: 0, scale: 3 }; // world-space transform (inside camera)
+  let bgOpacity = 1.00;
+  let gridOpacity = 0.40;
+  let fillOpacity = 0.80; // multiplies default fill alpha
   let showIds = true;
   let idFontPx = 13; // base label size in screen pixels
 
-  let bgLocked = false;
+  let bgLocked = true;
 
   let movingBg = false;
   let bgDragStart = null;
@@ -2068,10 +2068,12 @@ function exportPlantDictionaryCSV() {
     // Announce results next to either button, including the HUD on small screens.
     boundaryPasteButtons.forEach(button=>button.title=message);
   }
-  // Keep the image aspect ratio and target roughly 48 hex-center spacings across
-  // its long edge. Cover every image corner with at least two spare rings.
+  // Prefer 3x image scale and at least 48 hex-center spacings along the long edge.
+  // Grow the grid to cover all corners with spare rings; cap automatic growth.
   function boundaryImageFit(width,height,hexSize,orientation,currentRadius) {
-    const scale=clamp(Math.round(48*Math.sqrt(3)*hexSize/Math.max(width,height)*100)/100,0.1,4);
+    const target=48*Math.sqrt(3)*hexSize/Math.max(width,height);
+    const maxScale=90*Math.sqrt(3)*hexSize/Math.max(width,height);
+    const scale=clamp(Math.round(Math.min(Math.max(3,target),maxScale)*100)/100,0.1,4);
     const fitLayout={orientation,size:{x:hexSize,y:hexSize},origin:{x:0,y:0}};
     const halfW=width*scale/2,halfH=height*scale/2;
     const need=Math.max(...[-1,1].flatMap(x=>[-1,1].map(y=> {
@@ -2102,10 +2104,14 @@ function exportPlantDictionaryCSV() {
       candidate.src = dataUrl;
     });
     if (img.naturalWidth!==width || img.naturalHeight!==height) throw Error('PNG dimensions do not match the image.');
+    return applyBackgroundImage(img,dataUrl);
+  }
+  function applyBackgroundImage(img,dataUrl) {
     if ((bgImage || bgDataUrl || tiles.size) && !confirm('Import this image as the map background? The existing background will be replaced; painted hexes and notes will be kept. You can undo this change.')) {
       reportBoundaryPaste('Import cancelled. Your map is unchanged.');
       return false;
     }
+    const width=img.naturalWidth,height=img.naturalHeight;
     // Snapshot the pre-import state so undo restores the previous background.
     pushHistory();
     bgImage = img; bgDataUrl = dataUrl;
@@ -2116,8 +2122,11 @@ function exportPlantDictionaryCSV() {
     bgOpacityEl.value='1'; bgScaleEl.value=String(fit.scale); bgLockEl.checked=true;
     if (toolEl.value==='movebg') toolEl.value='select';
     const rect=stage.getBoundingClientRect();
-    cam.zoom=clamp(Math.min(Math.max(1,rect.width-48)/(width*fit.scale),Math.max(1,rect.height-48)/(height*fit.scale)),0.2,4);
+    // Start at a useful design zoom, not a fit of the entire surrounding grid.
+    cam.zoom=0.5;
     cam.panX=rect.width/2;cam.panY=rect.height/2;
+    // Free the map area on import. Tools remain one click away.
+    if (!document.getElementById('hudControls').hidden) document.getElementById('toggleHud').click();
     pushHistory();draw();
     reportBoundaryPaste('Boundary image imported, centered and locked. Grid radius '+gridRadius+' ('+grid.length.toLocaleString()+' hexes). Existing hexes were kept.');
     return true;
@@ -2150,27 +2159,29 @@ function exportPlantDictionaryCSV() {
 
   bgFileEl?.addEventListener('change', async () => {
     const f = bgFileEl.files?.[0];
-    if (!f) return;
-    // Persist as data URL for export/import + undo history
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error("Failed reading image"));
-      reader.readAsDataURL(f);
-    });
-
-    const img = new Image();
-    img.onload = () => {
-      bgImage = img;
-      bgDataUrl = dataUrl;
-      // Center the image on the origin (hex 0,0,0) by placing the image midpoint at (0,0)
-      bgTransform = { x: -img.width / 2, y: -img.height / 2, scale: 1 };
-      if (bgOpacityEl) bgOpacityEl.value = String(bgOpacity);
-      if (bgScaleEl) bgScaleEl.value = "1";
-      pushHistory();
-      draw();
-    };
-    img.src = dataUrl;
+    if (!f || boundaryPasteBusy) return;
+    boundaryPasteBusy=true;bgFileEl.disabled=true;
+    try{
+      // PNG upload and paste use the identical fitted, centered image placement.
+      if(f.type==='image/png' && f.size<=4_000_000) await importBoundaryImage(f);
+      else {
+        const dataUrl=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(String(reader.result));
+          reader.onerror=()=>reject(Error('Failed reading image'));
+          reader.readAsDataURL(f);
+        });
+        const img=await new Promise((resolve,reject)=>{
+          const candidate=new Image();
+          candidate.onload=()=>resolve(candidate);
+          candidate.onerror=()=>reject(Error('Could not decode image'));
+          candidate.src=dataUrl;
+        });
+        if(!img.naturalWidth||!img.naturalHeight)throw Error('Image has no dimensions');
+        applyBackgroundImage(img,dataUrl);
+      }
+    }catch(err){reportBoundaryPaste(err.message||'Image import failed');alert(boundaryPasteStatus.textContent);}
+    finally{boundaryPasteBusy=false;bgFileEl.disabled=false;bgFileEl.value='';}
   });
 
   gridRadiusEl.addEventListener('change', () => {
@@ -3472,7 +3483,6 @@ if (altStrokeActive) {
 
   resize();
   centerGrid();
-  fitToGrid();
   loadPlantDictionaryFromCSV(DEFAULT_DICTIONARY_CSV);
   updateSelectionPanel();
   pushHistory();

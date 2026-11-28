@@ -24,6 +24,9 @@ try {
   assert.equal(await page.locator('#dictCount').textContent(),String(sourceRows.length));
   assert.equal(await page.locator('#gridRadius').inputValue(),'30');
   assert.equal(await page.locator('#chipCount').textContent(),'tiles 2791');
+  assert.equal(await page.locator('#chipZoom').textContent(),'zoom 50%');
+  for(const [id,value] of [['bgScale',3],['bgOpacity',1],['gridOpacity',0.4],['fillOpacity',0.8]])assert.equal(Number(await page.locator('#'+id).inputValue()),value);
+  assert(await page.locator('#bgLock').isChecked());
   assert.match(await page.locator('#dictStatus').textContent(),/default/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page overflow '+width);
   for(const id of ['tool','valueId','slotPos','slotAuto','stackPaint','brushRadius','toggleIds','idFontSize','hexSize','gridRadius','orientation','fit','center','copyBtn','pasteBtn','pasteBoundaryQuick','undoBtn','redoBtn','clear']){
@@ -79,6 +82,7 @@ try {
  // Tiny PNG background, image export, dictionary export.
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY2QAAAAASUVORK5CYII=','base64');
  await el('bgFile').setInputFiles({name:'background.png',mimeType:'image/png',buffer:png});
+ await page.waitForFunction(()=>!document.getElementById('bgFile').disabled);
  await el('bgLock').check();
  for(const id of ['exportPng','exportFullPng','exportDict']){const event=page.waitForEvent('download');await el(id).click();const file=await event;assert((await readFile(await file.path())).length>0,id+' empty download');}
  // Exercise the image clipboard path with a controlled PNG and browser clipboard mock.
@@ -91,8 +95,14 @@ try {
  const clipExport=page.waitForEvent('download');await el('export').click();const clipFile=await clipExport;
  const pasted=JSON.parse(await readFile(await clipFile.path(),'utf8'));
  assert(pasted.background.dataUrl.startsWith('data:image/png;base64,'));
- assert.deepEqual(pasted.background.transform,{x:-1164,y:-776,scale:1.94});
+ assert.deepEqual(pasted.background.transform,{x:-1800,y:-1200,scale:3});
  assert(pasted.grid.radius>=30);
+ assert.equal(await el('chipZoom').textContent(),'zoom 50%');
+ const fileBytes=Buffer.from(pasted.background.dataUrl.split(',')[1],'base64');
+ await el('bgFile').setInputFiles({name:'boundary.png',mimeType:'image/png',buffer:fileBytes});
+ await page.waitForFunction(()=>!document.getElementById('bgFile').disabled);
+ const uploadExport=page.waitForEvent('download');await el('export').click();const uploaded=JSON.parse(await readFile(await (await uploadExport).path(),'utf8'));
+ assert.deepEqual(uploaded.background.transform,pasted.background.transform);assert.equal(uploaded.grid.radius,pasted.grid.radius);assert.deepEqual(uploaded.tiles,pasted.tiles);
  assert.equal(pasted.background.locked,true);assert.equal(pasted.background.opacity,1);assert.equal(pasted.tiles.length,json.tiles.length);
  // Slider scales around the existing center, regardless of image size or offset.
  async function exportMapState(){
@@ -109,7 +119,9 @@ try {
    assert.deepEqual(state.tiles,pasted.tiles);
  }
  // Move the anchor off-center via the existing cursor-anchored wheel behavior.
- await el('bgLock').uncheck();await el('tool').selectOption('movebg');
+ await el('bgLock').uncheck();
+ if(!await el('hudControls').isVisible())await el('toggleHud').click();
+ await el('tool').selectOption('movebg');
  await el('toggleHud').click();
  const box=await el('c').boundingBox();await page.mouse.move(box.x+box.width*0.72,box.y+box.height*0.65);await page.mouse.wheel(0,-100);
  const shifted=await exportMapState();const anchor=centerOf(shifted.background.transform,1200,800);
