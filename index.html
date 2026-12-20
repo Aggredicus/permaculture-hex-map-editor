@@ -650,6 +650,11 @@
         </div>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div style="flex-basis:100%">
+            <label for="physicalRadius">Ground radius per hex · metres</label>
+            <input id="physicalRadius" type="number" min="0.01" max="1000" step="any" placeholder="Unknown">
+            <p class="footnote" id="physicalNote">Use pointy orientation for Garden. This sets real distances independently of display zoom. Leave blank for an unscaled map.</p>
+          </div>
           <button class="btn primary" id="export">Export JSON</button>
           <input id="importFile" type="file" accept=".json,application/json" />
           <button class="btn" id="importBtn">Import JSON</button>
@@ -775,6 +780,7 @@ const PermaPlants = (() => {
   }
   function validate(map){
     const seen=new Set(), cells=new Set();
+    if(map.planting && (!Number.isInteger(map.grid?.radius)||map.grid.radius<1||map.grid.radius>200))throw Error('Invalid planning grid');
     if(!Array.isArray(map.tiles)||map.tiles.length>120601)throw Error('Invalid tiles');
     if(map.planting && (map.planting.version!=='planting-v1'||!(Number.isFinite(map.planting.cellRadiusM)&&map.planting.cellRadiusM>0)))throw Error('Unknown planting version or scale');
     for(const t of map.tiles){
@@ -1008,6 +1014,21 @@ const bgLockEl = document.getElementById('bgLock');
   let historyIndex = -1;
 
   let planting, geometryMetadata;
+  const physicalRadius=document.querySelector('#physicalRadius');
+  function showRadius(){
+    const radius=planting?.cellRadiusM??geometryMetadata?.cellRadiusMeters;
+    physicalRadius.value=Number.isFinite(radius)?String(radius):'';
+  }
+  physicalRadius.onchange=()=>{
+    if(!physicalRadius.validity.valid){alert('Set a radius from 0.01 to 1000 metres.');showRadius();return}
+    const radius=physicalRadius.valueAsNumber;
+    if([...tiles.values()].some(t=>recordSlots(t).some(s=>s?.specimen?.xM!=null))){
+      showRadius();alert('This map contains exact positions. Change the radius in Garden and export again to recalculate cells.');return;
+    }
+    planting=Number.isFinite(radius)?{...planting,version:'planting-v1',cellRadiusM:radius}:undefined;
+    geometryMetadata={...geometryMetadata,cellRadiusMeters:planting?.cellRadiusM};
+    pushHistory();
+  };
   function captureState() {
     return {
       planting, geometryMetadata, gridRadius,
@@ -1033,7 +1054,7 @@ const bgLockEl = document.getElementById('bgLock');
 
   function applyState(state) {
     if (!state) return;
-    ({planting,geometryMetadata}=state);
+    ({planting,geometryMetadata}=state);showRadius();
     // grid radius
     gridRadius = clamp(Math.trunc(Number(state.gridRadius)), 1, 200);
     gridRadiusEl.value = String(gridRadius);
@@ -1109,7 +1130,7 @@ if (bgScaleStepEl && state.ui.bgScaleStep != null) bgScaleStepEl.value = String(
         value: (v.value == null ? null : Math.trunc(Number(v.value))),
         notes: String(v.notes ?? ""),
         colorOverride: v.colorOverride ? normalizeHexColor(v.colorOverride) : null,
-        specimen:v.specimen, slots: Array.isArray(v.slots) ? v.slots.map(s => s && s.type ? { specimen:s.specimen,type: String(s.type), value: (s.value==null?null:Math.trunc(Number(s.value))), label: (s.label!=null?String(s.label):null) } : null) : null,
+        designFeature:v.designFeature===true||undefined,specimen:v.specimen, slots: Array.isArray(v.slots) ? v.slots.map(s => s && s.type ? { designFeature:s.designFeature===true||undefined,specimen:s.specimen,type: String(s.type), value: (s.value==null?null:Math.trunc(Number(s.value))), label: (s.label!=null?String(s.label):null) } : null) : null,
       });
     }
 
@@ -1421,7 +1442,8 @@ const { active, sectorToSlot, center, secCorners } = fillInfo;
     const fields=document.querySelector('#recordFields');fields.replaceChildren();
     for(const k of ['layer',...PermaPlants.textFields,...Object.keys(PermaPlants.numeric).filter(k=>k!=='layer')]){
       const label=document.createElement('label'), input=document.createElement(k==='layer'?'select':'input');
-      label.textContent=k.replace(/([A-Z])/g,' $1');
+      const names={heightM:'Mature height (m)',diameterM:'Crown diameter (m)',minSunH:'Target sun (h)',sunH:'Estimated sun (h)',moisture:'Moisture (1–5)',yearsToSize:'Years to mature',bloomMonth:'Bloom month (1–12)',rootRadiusM:'Root radius (m)',xM:'East (m)',yM:'South (m)',plantYear:'Installation year',lat:'Latitude',lon:'Longitude',plantingWindow:'Planting window',harvestWindow:'Harvest window'};
+      label.textContent=names[k]||k[0].toUpperCase()+k.slice(1).replace(/([A-Z])/g,' $1').toLowerCase();
       input.name=k;input.style.width='100%';
       if(k==='layer'){
         input.add(new Option('Unknown',''));PermaPlants.layers.forEach((l,i)=>input.add(new Option(l,i+1)));
@@ -1438,7 +1460,7 @@ const { active, sectorToSlot, center, secCorners } = fillInfo;
     const t=tiles.get(key);
     if(recordKey===key&&picker.tile===t)return;
     picker.tile=t;recordKey=key;picker.replaceChildren();msg.textContent='';
-    recordSlots(t).forEach((s,i)=>{if(s?.type==='plant'&&s.value)picker.add(new Option((i+1)+' · '+s.value+' '+(s.specimen?.commonName||plantDict.get(s.value)?.name||''),i))});
+    recordSlots(t).forEach((s,i)=>{if(s?.type==='plant'&&s.value&&!s.designFeature)picker.add(new Option((i+1)+' · '+s.value+' '+(s.specimen?.commonName||plantDict.get(s.value)?.name||''),i))});
     if(!picker.length)picker.add(new Option('Select a plant first',''));
     readRecord();
   }
@@ -1642,7 +1664,7 @@ const { active, sectorToSlot, center, secCorners } = fillInfo;
       value: hasValue ? Math.trunc(tileOrNull.value) : null,
       notes: tileOrNull.notes ?? "",
       colorOverride: hasColor ? normalizeHexColor(tileOrNull.colorOverride) : null,
-      specimen:tileOrNull.specimen, slots: hasSlots ? tileOrNull.slots.slice(0,64) : null
+      designFeature:tileOrNull.designFeature===true||undefined,specimen:tileOrNull.specimen, slots: hasSlots ? tileOrNull.slots.slice(0,64) : null
     });
   }
 
@@ -2004,7 +2026,7 @@ function exportPlantDictionaryCSV() {
     for (const h of hexes) {
       const t = tiles.get(keyOf(h));
       if (!t) continue;
-      payloadTiles.push({ slots:t.slots,specimen:t.specimen,dq: h.q - anchor.q, dr: h.r - anchor.r, type: t.type, value: t.value ?? null, notes: t.notes ?? "", colorOverride: t.colorOverride ?? null });
+      payloadTiles.push({ slots:t.slots,designFeature:t.designFeature===true||undefined,specimen:t.specimen,dq: h.q - anchor.q, dr: h.r - anchor.r, type: t.type, value: t.value ?? null, notes: t.notes ?? "", colorOverride: t.colorOverride ?? null });
     }
     return { version: "permahex-clipboard-v1", createdAt: new Date().toISOString(), anchor, tiles: payloadTiles };
   }
@@ -2067,7 +2089,7 @@ function exportPlantDictionaryCSV() {
       if(!Number.isInteger(it.dq)||!Number.isInteger(it.dr))continue;
       const h = axial(anchorHex.q + Math.trunc(it.dq), anchorHex.r + Math.trunc(it.dr));
       if (hexDistance(axial(0,0), h) > gridRadius) continue;
-      setTile(h, { specimen:copyRecord(it.specimen),slots:it.slots?.map(s=>s&&({...s,specimen:copyRecord(s.specimen)})),type: it.type, value: (it.value == null ? null : Math.trunc(Number(it.value))), notes: String(it.notes ?? ""), colorOverride: it.colorOverride ? normalizeHexColor(it.colorOverride) : null });
+      setTile(h, { designFeature:it.designFeature===true||undefined,specimen:copyRecord(it.specimen),slots:it.slots?.map(s=>s&&({...s,specimen:copyRecord(s.specimen)})),type: it.type, value: (it.value == null ? null : Math.trunc(Number(it.value))), notes: String(it.notes ?? ""), colorOverride: it.colorOverride ? normalizeHexColor(it.colorOverride) : null });
     }
     pushHistory();updateSelectionPanel();draw();
   }
@@ -2316,7 +2338,7 @@ function exportPlantDictionaryCSV() {
   centerBtn.addEventListener('click', centerGrid);
 
   clearBtn.addEventListener('click', () => {
-    if (confirm('Clear the entire map?')) { tiles.clear(); planting=geometryMetadata=undefined; clearSelection(); pushHistory(); draw(); }
+    if (confirm('Clear the entire map?')) { tiles.clear(); planting=geometryMetadata=undefined; showRadius();clearSelection(); pushHistory(); draw(); }
   });
 
   copyBtn.addEventListener('click', copySelectionToClipboard);
@@ -2456,7 +2478,7 @@ function exportPlantDictionaryCSV() {
         const [q,r] = k.split(',').map(Number);
         const slots = Array.isArray(v.slots) ? v.slots : null;
         const hasSlots = !!(slots && slots.some(x => x && x.type));
-        return { q, r, specimen:v.specimen,type: v.type, value: v.value ?? null, notes: v.notes ?? "", colorOverride: v.colorOverride ?? null, slots: hasSlots ? slots : null };
+        return { q, r, designFeature:v.designFeature===true||undefined,specimen:v.specimen,type: v.type, value: v.value ?? null, notes: v.notes ?? "", colorOverride: v.colorOverride ?? null, slots: hasSlots ? slots : null };
       })
     };
     download(`permahex_map_v2_radius${gridRadius}.json`, JSON.stringify(payload, null, 2));
@@ -2544,13 +2566,14 @@ function exportPlantDictionaryCSV() {
   importBtn.addEventListener('click', async () => {
     const f = importFileEl.files?.[0];
     if (!f) { alert('Choose a JSON file first.'); return; }
+    if(f.size>32000000){alert('Map exceeds 32 MB.');return}
     const text = await f.text();
     let data;
     try { data = JSON.parse(text); } catch { alert('Invalid JSON.'); return; }
     if (!data || !data.grid || !Array.isArray(data.tiles)) { alert('This does not look like a permahex map export.'); return; }
 
     try { PermaPlants.validate(data); } catch(e){alert(e.message);return}
-    ({planting,geometryMetadata}=data);
+    ({planting,geometryMetadata}=data);showRadius();
     if (data.layout?.hexSize) hexSizeEl.value = String(clamp(Math.trunc(Number(data.layout.hexSize)), 8, 90));
     if (data.layout?.orientation) {
       orientationMode = (data.layout.orientation === 'flat') ? 'flat' : 'pointy';
@@ -2624,7 +2647,7 @@ function exportPlantDictionaryCSV() {
             if (!(slotType === 'plant' || slotType === 'structure' || slotType === 'path' || slotType === 'water')) return null;
             const slotValue = (s.value == null) ? null : Math.trunc(Number(s.value));
             const slotLabel = (s.label == null || String(s.label).trim() === '') ? null : String(s.label);
-            return { specimen:s.specimen, type: slotType, value: (slotValue && slotValue > 0) ? slotValue : null, label: slotLabel };
+            return { designFeature:s.designFeature===true||undefined,specimen:s.specimen, type: slotType, value: (slotValue && slotValue > 0) ? slotValue : null, label: slotLabel };
           })
         : null;
       const hasSlots = Array.isArray(importedSlots) && importedSlots.some(s => s && s.type);
@@ -2634,7 +2657,7 @@ function exportPlantDictionaryCSV() {
         continue;
       }
       const value = (t.value == null) ? null : Math.trunc(Number(t.value));
-      setTile(h, { specimen:t.specimen,type: basicType || 'plant', value: (value && value > 0) ? value : null, notes, colorOverride, slots: null });
+      setTile(h, { designFeature:t.designFeature===true||undefined,specimen:t.specimen,type: basicType || 'plant', value: (value && value > 0) ? value : null, notes, colorOverride, slots: null });
     }
 
     clearSelection();
@@ -3216,7 +3239,7 @@ if (altStrokeActive) {
             const [q,r] = k.split(',').map(Number);
             const slots = Array.isArray(v.slots) ? v.slots : null;
         const hasSlots = !!(slots && slots.some(x => x && x.type));
-        return { q, r, specimen:v.specimen,type: v.type, value: v.value ?? null, notes: v.notes ?? "", colorOverride: v.colorOverride ?? null, slots: hasSlots ? slots : null };
+        return { q, r, designFeature:v.designFeature===true||undefined,specimen:v.specimen,type: v.type, value: v.value ?? null, notes: v.notes ?? "", colorOverride: v.colorOverride ?? null, slots: hasSlots ? slots : null };
           })
         };
         return { ok:true, payload };
@@ -3241,7 +3264,7 @@ if (altStrokeActive) {
             locked: payload.background.locked ?? bgLocked,
           } : null,
           ui: payload.ui ?? null,
-          tiles: Array.isArray(payload.tiles) ? payload.tiles.map(t => [`${t.q},${t.r}`, { slots:t.slots,specimen:t.specimen,type:t.type, value:t.value ?? null, notes:t.notes ?? "", colorOverride:t.colorOverride ?? null }]) : []
+          tiles: Array.isArray(payload.tiles) ? payload.tiles.map(t => [`${t.q},${t.r}`, { slots:t.slots,designFeature:t.designFeature===true||undefined,specimen:t.specimen,type:t.type, value:t.value ?? null, notes:t.notes ?? "", colorOverride:t.colorOverride ?? null }]) : []
         };
         applyState(state);
         pushHistory();

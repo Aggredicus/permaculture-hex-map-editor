@@ -136,3 +136,5 @@ The optional planting-v1 extension keeps permahex-map-v2 compatible. Older appli
 ## Premium Features branch
 
 Run `python build.py demo` for the editor with portable records and `python build.py premium` to include the planting schedule, price totals and CSV ledger below Selection. Each emits a separate standalone index.html under dist. Distribution is by edition. Public source remains available. No key or secret is embedded. The matching Garden build uses this branch's catalog and validator.
+
+For a map started in Hex, set **Ground radius per hex** under Import / Export Map and use pointy orientation before exporting. This controls physical spacing separately from screen pixels. Scale changes to a map containing exact coordinates must be made in Garden. Generated planting strips carry a designFeature marker to keep their painted cells out of the individual plant ledger.

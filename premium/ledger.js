@@ -3,7 +3,7 @@ function plantingLedger(){
   const rows=[],seen=new Set();
   for(const [key,t] of tiles){
     for(const entry of t.slots||[t]){
-      if(entry?.type!=='plant'||!entry.value)continue;
+      if(entry?.type!=='plant'||!entry.value||entry.designFeature)continue;
       const p=entry.specimen||{},[q,r]=key.split(',').map(Number);
       if(p.id)PermaPlants.check(p,entry.value,seen);
       rows.push({q,r,id:p.id,plantId:entry.value,commonName:p.commonName||plantDict.get(entry.value)?.name,...p});

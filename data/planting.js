@@ -20,6 +20,7 @@ const PermaPlants = (() => {
   }
   function validate(map){
     const seen=new Set(), cells=new Set();
+    if(map.planting && (!Number.isInteger(map.grid?.radius)||map.grid.radius<1||map.grid.radius>200))throw Error('Invalid planning grid');
     if(!Array.isArray(map.tiles)||map.tiles.length>120601)throw Error('Invalid tiles');
     if(map.planting && (map.planting.version!=='planting-v1'||!(Number.isFinite(map.planting.cellRadiusM)&&map.planting.cellRadiusM>0)))throw Error('Unknown planting version or scale');
     for(const t of map.tiles){
