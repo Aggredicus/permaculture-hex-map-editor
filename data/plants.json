@@ -1,0 +1,1175 @@
+{
+  "1": {
+    "plantId": 1,
+    "commonName": "Black Locust",
+    "color": "#DEDED7",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "2": {
+    "plantId": 2,
+    "commonName": "American Ginseng",
+    "color": "#398839",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "3": {
+    "plantId": 3,
+    "commonName": "Sugar Maple",
+    "color": "#3FA63F",
+    "scientificName": "Acer saccharum",
+    "status": "scenario",
+    "layer": 1,
+    "heightM": 22,
+    "diameterM": 14,
+    "minSunH": 4,
+    "moisture": 2,
+    "yearsToSize": 35,
+    "bloomMonth": 4
+  },
+  "4": {
+    "plantId": 4,
+    "commonName": "White Oak",
+    "color": "#EBEBDF",
+    "scientificName": "Quercus alba",
+    "status": "scenario",
+    "layer": 1,
+    "heightM": 22,
+    "diameterM": 19,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 40,
+    "bloomMonth": 5
+  },
+  "5": {
+    "plantId": 5,
+    "commonName": "American Beech",
+    "color": "#3D9E3D",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "6": {
+    "plantId": 6,
+    "commonName": "Pawpaw",
+    "color": "#40AF40",
+    "scientificName": "Asimina triloba",
+    "status": "scenario",
+    "layer": 2,
+    "heightM": 5,
+    "diameterM": 4,
+    "minSunH": 4,
+    "moisture": 3,
+    "yearsToSize": 12,
+    "bloomMonth": 5,
+    "pollination": "Verify compatible pollen source and flowering overlap"
+  },
+  "7": {
+    "plantId": 7,
+    "commonName": "Serviceberry",
+    "color": "#388038",
+    "scientificName": "Amelanchier spp.",
+    "status": "scenario",
+    "layer": 2,
+    "heightM": 5,
+    "diameterM": 4,
+    "minSunH": 4,
+    "moisture": 2,
+    "yearsToSize": 10,
+    "bloomMonth": 4
+  },
+  "8": {
+    "plantId": 8,
+    "commonName": "Hazelnut",
+    "color": "#3A893A",
+    "scientificName": "Corylus spp.",
+    "status": "scenario",
+    "layer": 3,
+    "heightM": 4,
+    "diameterM": 4,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 8,
+    "bloomMonth": 3,
+    "pollination": "Verify compatible pollen source and flowering overlap"
+  },
+  "9": {
+    "plantId": 9,
+    "commonName": "Shiitake",
+    "color": "#43BE43",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "10": {
+    "plantId": 10,
+    "commonName": "Elderberry",
+    "color": "#562679",
+    "scientificName": "Sambucus canadensis",
+    "status": "scenario",
+    "layer": 3,
+    "heightM": 3,
+    "diameterM": 3,
+    "minSunH": 6,
+    "moisture": 3,
+    "yearsToSize": 5,
+    "bloomMonth": 6
+  },
+  "11": {
+    "plantId": 11,
+    "commonName": "Black Walnut",
+    "color": "#1F1F3C",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "12": {
+    "plantId": 12,
+    "commonName": "Jerusalem Artichoke",
+    "color": "#3B903B",
+    "scientificName": "Helianthus tuberosus",
+    "status": "scenario",
+    "layer": 6,
+    "heightM": 2.5,
+    "diameterM": 1,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 1,
+    "bloomMonth": 9
+  },
+  "13": {
+    "plantId": 13,
+    "commonName": "Comfrey",
+    "color": "#3A8A3A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "14": {
+    "plantId": 14,
+    "commonName": "Anise Hyssop",
+    "color": "#3FAB3F",
+    "scientificName": "Agastache foeniculum",
+    "status": "scenario",
+    "layer": 4,
+    "heightM": 1,
+    "diameterM": 0.6,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 2,
+    "bloomMonth": 7
+  },
+  "15": {
+    "plantId": 15,
+    "commonName": "Garlic",
+    "color": "#3A8A3A",
+    "scientificName": "Allium sativum",
+    "status": "scenario",
+    "layer": 6,
+    "heightM": 0.6,
+    "diameterM": 0.2,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 1,
+    "bloomMonth": 0
+  },
+  "16": {
+    "plantId": 16,
+    "commonName": "Corn",
+    "color": "#3B8E3B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "17": {
+    "plantId": 17,
+    "commonName": "Blueberry",
+    "color": "#3781CC",
+    "scientificName": "Vaccinium spp.",
+    "status": "scenario",
+    "layer": 3,
+    "heightM": 1.6,
+    "diameterM": 1.5,
+    "minSunH": 6,
+    "moisture": 3,
+    "yearsToSize": 7,
+    "bloomMonth": 5,
+    "pollination": "Verify compatible pollen source and flowering overlap",
+    "soilNote": "Check acidic soil and drainage"
+  },
+  "18": {
+    "plantId": 18,
+    "commonName": "Raspberry",
+    "color": "#C83232",
+    "scientificName": "Rubus spp.",
+    "status": "scenario",
+    "layer": 3,
+    "heightM": 1.6,
+    "diameterM": 1,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 3,
+    "bloomMonth": 6
+  },
+  "19": {
+    "plantId": 19,
+    "commonName": "Apple",
+    "color": "#3FAC3F",
+    "scientificName": "Malus domestica",
+    "status": "scenario",
+    "layer": 2,
+    "heightM": 4,
+    "diameterM": 4.5,
+    "minSunH": 8,
+    "moisture": 2,
+    "yearsToSize": 10,
+    "bloomMonth": 5,
+    "pollination": "Verify compatible pollen source and flowering overlap"
+  },
+  "20": {
+    "plantId": 20,
+    "commonName": "Chestnut",
+    "color": "#388038",
+    "scientificName": "Castanea spp.",
+    "status": "scenario",
+    "layer": 1,
+    "heightM": 16,
+    "diameterM": 13,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 25,
+    "bloomMonth": 6,
+    "pollination": "Verify compatible pollen source and flowering overlap"
+  },
+  "21": {
+    "plantId": 21,
+    "commonName": "American Persimmon",
+    "color": "#398539",
+    "scientificName": "Diospyros virginiana",
+    "status": "scenario",
+    "layer": 1,
+    "heightM": 13,
+    "diameterM": 8,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 20,
+    "bloomMonth": 6
+  },
+  "22": {
+    "plantId": 22,
+    "commonName": "Pear",
+    "color": "#3FA73F",
+    "scientificName": "Pyrus spp.",
+    "status": "scenario",
+    "layer": 2,
+    "heightM": 5,
+    "diameterM": 4,
+    "minSunH": 8,
+    "moisture": 2,
+    "yearsToSize": 10,
+    "bloomMonth": 5,
+    "pollination": "Verify compatible pollen source and flowering overlap"
+  },
+  "23": {
+    "plantId": 23,
+    "commonName": "Plum",
+    "color": "#8031B8",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "24": {
+    "plantId": 24,
+    "commonName": "Sour Cherry",
+    "color": "#C93A3A",
+    "scientificName": "Prunus cerasus",
+    "status": "scenario",
+    "layer": 2,
+    "heightM": 4,
+    "diameterM": 4,
+    "minSunH": 8,
+    "moisture": 2,
+    "yearsToSize": 8,
+    "bloomMonth": 5
+  },
+  "25": {
+    "plantId": 25,
+    "commonName": "Peach",
+    "color": "#388238",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "26": {
+    "plantId": 26,
+    "commonName": "Hardy Apricot",
+    "color": "#4CC44C",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "27": {
+    "plantId": 27,
+    "commonName": "Quince",
+    "color": "#4CC44C",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "28": {
+    "plantId": 28,
+    "commonName": "Asian Pear",
+    "color": "#41B641",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "29": {
+    "plantId": 29,
+    "commonName": "Hardy Kiwi",
+    "color": "#3EA13E",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "30": {
+    "plantId": 30,
+    "commonName": "Grapevine (cold-hardy)",
+    "color": "#602B86",
+    "scientificName": "Vitis spp.",
+    "status": "scenario",
+    "layer": 7,
+    "heightM": 2.3,
+    "diameterM": 2,
+    "minSunH": 7,
+    "moisture": 2,
+    "yearsToSize": 5,
+    "bloomMonth": 6,
+    "support": "Provide a trellis or suitable support"
+  },
+  "31": {
+    "plantId": 31,
+    "commonName": "Honeyberry / Haskap",
+    "color": "#4BC44B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "32": {
+    "plantId": 32,
+    "commonName": "American Plum",
+    "color": "#692E93",
+    "scientificName": "Prunus americana",
+    "status": "scenario",
+    "layer": 2,
+    "heightM": 5,
+    "diameterM": 4,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 8,
+    "bloomMonth": 5,
+    "pollination": "Verify compatible pollen source and flowering overlap"
+  },
+  "33": {
+    "plantId": 33,
+    "commonName": "Black Currant",
+    "color": "#AD3535",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "34": {
+    "plantId": 34,
+    "commonName": "Gooseberry",
+    "color": "#41BC41",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "35": {
+    "plantId": 35,
+    "commonName": "Butternut / Heartnut",
+    "color": "#40B140",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "36": {
+    "plantId": 36,
+    "commonName": "Wild Strawberry",
+    "color": "#B23131",
+    "scientificName": "Fragaria virginiana",
+    "status": "scenario",
+    "layer": 5,
+    "heightM": 0.2,
+    "diameterM": 0.5,
+    "minSunH": 4,
+    "moisture": 2,
+    "yearsToSize": 2,
+    "bloomMonth": 5
+  },
+  "37": {
+    "plantId": 37,
+    "commonName": "Juneberry / Serviceberry (cultivar)",
+    "color": "#41B841",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "38": {
+    "plantId": 38,
+    "commonName": "Aronia / Chokeberry",
+    "color": "#3EA23E",
+    "scientificName": "Aronia spp.",
+    "status": "scenario",
+    "layer": 3,
+    "heightM": 2,
+    "diameterM": 2,
+    "minSunH": 4,
+    "moisture": 3,
+    "yearsToSize": 5,
+    "bloomMonth": 5
+  },
+  "39": {
+    "plantId": 39,
+    "commonName": "American Cranberrybush",
+    "color": "#CA3535",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "40": {
+    "plantId": 40,
+    "commonName": "Nannyberry",
+    "color": "#3A8C3A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "41": {
+    "plantId": 41,
+    "commonName": "Red-osier Dogwood",
+    "color": "#C03737",
+    "scientificName": "Cornus sericea",
+    "status": "scenario",
+    "layer": 3,
+    "heightM": 2.5,
+    "diameterM": 3,
+    "minSunH": 4,
+    "moisture": 4,
+    "yearsToSize": 5,
+    "bloomMonth": 6
+  },
+  "42": {
+    "plantId": 42,
+    "commonName": "Wild Grape",
+    "color": "#5C2A80",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "43": {
+    "plantId": 43,
+    "commonName": "Groundnut",
+    "color": "#40B440",
+    "scientificName": "Apios americana",
+    "status": "scenario",
+    "layer": 7,
+    "heightM": 2,
+    "diameterM": 1,
+    "minSunH": 4,
+    "moisture": 3,
+    "yearsToSize": 2,
+    "bloomMonth": 8,
+    "support": "Provide a trellis or suitable support"
+  },
+  "44": {
+    "plantId": 44,
+    "commonName": "Beach Plum",
+    "color": "#7F31B7",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "45": {
+    "plantId": 45,
+    "commonName": "Mulberry",
+    "color": "#47C147",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "46": {
+    "plantId": 46,
+    "commonName": "Blackberry (hardy)",
+    "color": "#441E5F",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "47": {
+    "plantId": 47,
+    "commonName": "Sea Buckthorn",
+    "color": "#3B903B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "48": {
+    "plantId": 48,
+    "commonName": "Rose (hips)",
+    "color": "#D45C5C",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "49": {
+    "plantId": 49,
+    "commonName": "Honey Locust",
+    "color": "#B3DAB3",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "50": {
+    "plantId": 50,
+    "commonName": "Yarrow",
+    "color": "#D5D5BA",
+    "scientificName": "Achillea millefolium",
+    "status": "scenario",
+    "layer": 4,
+    "heightM": 0.7,
+    "diameterM": 0.5,
+    "minSunH": 6,
+    "moisture": 1,
+    "yearsToSize": 2,
+    "bloomMonth": 6
+  },
+  "51": {
+    "plantId": 51,
+    "commonName": "Echinacea / Purple Coneflower",
+    "color": "#8D41C3",
+    "scientificName": "Echinacea purpurea",
+    "status": "scenario",
+    "layer": 4,
+    "heightM": 1,
+    "diameterM": 0.6,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 3,
+    "bloomMonth": 7
+  },
+  "52": {
+    "plantId": 52,
+    "commonName": "Bee Balm / Wild Bergamot",
+    "color": "#CF4545",
+    "scientificName": "Monarda fistulosa",
+    "status": "scenario",
+    "layer": 4,
+    "heightM": 1,
+    "diameterM": 0.8,
+    "minSunH": 5,
+    "moisture": 2,
+    "yearsToSize": 2,
+    "bloomMonth": 7
+  },
+  "53": {
+    "plantId": 53,
+    "commonName": "Calendula",
+    "color": "#DC8344",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "54": {
+    "plantId": 54,
+    "commonName": "Chamomile",
+    "color": "#E1DB93",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "55": {
+    "plantId": 55,
+    "commonName": "Peppermint",
+    "color": "#3B913B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "56": {
+    "plantId": 56,
+    "commonName": "Lemon Balm",
+    "color": "#3EA53E",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "57": {
+    "plantId": 57,
+    "commonName": "Valerian",
+    "color": "#387F38",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "58": {
+    "plantId": 58,
+    "commonName": "Skullcap",
+    "color": "#49C249",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "59": {
+    "plantId": 59,
+    "commonName": "Stinging Nettle",
+    "color": "#398639",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "60": {
+    "plantId": 60,
+    "commonName": "Chives",
+    "color": "#3B8F3B",
+    "scientificName": "Allium schoenoprasum",
+    "status": "scenario",
+    "layer": 4,
+    "heightM": 0.4,
+    "diameterM": 0.3,
+    "minSunH": 5,
+    "moisture": 2,
+    "yearsToSize": 2,
+    "bloomMonth": 5
+  },
+  "61": {
+    "plantId": 61,
+    "commonName": "Horseradish",
+    "color": "#4DC54D",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "62": {
+    "plantId": 62,
+    "commonName": "Ramps",
+    "color": "#40B240",
+    "scientificName": "Allium tricoccum",
+    "status": "scenario",
+    "layer": 6,
+    "heightM": 0.3,
+    "diameterM": 0.2,
+    "minSunH": 2,
+    "moisture": 3,
+    "yearsToSize": 5,
+    "bloomMonth": 7
+  },
+  "63": {
+    "plantId": 63,
+    "commonName": "Goldenseal",
+    "color": "#D0B945",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "64": {
+    "plantId": 64,
+    "commonName": "Winter Squash",
+    "color": "#3FA63F",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "65": {
+    "plantId": 65,
+    "commonName": "Zucchini / Summer Squash",
+    "color": "#40B140",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "66": {
+    "plantId": 66,
+    "commonName": "Pole Bean",
+    "color": "#4BC34B",
+    "scientificName": "Phaseolus vulgaris",
+    "status": "scenario",
+    "layer": 7,
+    "heightM": 2,
+    "diameterM": 0.4,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 1,
+    "bloomMonth": 7,
+    "support": "Provide a trellis or suitable support"
+  },
+  "67": {
+    "plantId": 67,
+    "commonName": "Dry Bean",
+    "color": "#398439",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "68": {
+    "plantId": 68,
+    "commonName": "Pea",
+    "color": "#42BD42",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "69": {
+    "plantId": 69,
+    "commonName": "Sunflower",
+    "color": "#DBCE3A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "70": {
+    "plantId": 70,
+    "commonName": "Potato",
+    "color": "#3EA13E",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "71": {
+    "plantId": 71,
+    "commonName": "Sweet Potato",
+    "color": "#388238",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "72": {
+    "plantId": 72,
+    "commonName": "Tomato",
+    "color": "#3B8E3B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "73": {
+    "plantId": 73,
+    "commonName": "Pepper",
+    "color": "#3D993D",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "74": {
+    "plantId": 74,
+    "commonName": "Lettuce",
+    "color": "#4BC44B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "75": {
+    "plantId": 75,
+    "commonName": "Kale",
+    "color": "#4BC44B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "76": {
+    "plantId": 76,
+    "commonName": "Carrot",
+    "color": "#3D9A3D",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "77": {
+    "plantId": 77,
+    "commonName": "Onion",
+    "color": "#3B8E3B",
+    "scientificName": "Allium cepa",
+    "status": "scenario",
+    "layer": 6,
+    "heightM": 0.5,
+    "diameterM": 0.15,
+    "minSunH": 6,
+    "moisture": 2,
+    "yearsToSize": 1,
+    "bloomMonth": 0
+  },
+  "78": {
+    "plantId": 78,
+    "commonName": "White Clover",
+    "color": "#D6D6C7",
+    "scientificName": "Trifolium repens",
+    "status": "scenario",
+    "layer": 5,
+    "heightM": 0.2,
+    "diameterM": 0.5,
+    "minSunH": 4,
+    "moisture": 2,
+    "yearsToSize": 1,
+    "bloomMonth": 6
+  },
+  "100": {
+    "plantId": 100,
+    "commonName": "Unknown Tree",
+    "color": "#388738",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "101": {
+    "plantId": 101,
+    "commonName": "Asparagus",
+    "color": "#398439",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "102": {
+    "plantId": 102,
+    "commonName": "Basil",
+    "color": "#3D9A3D",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "103": {
+    "plantId": 103,
+    "commonName": "Calendula",
+    "color": "#DC8344",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "104": {
+    "plantId": 104,
+    "commonName": "Cantaloupe",
+    "color": "#3A8D3A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "105": {
+    "plantId": 105,
+    "commonName": "Carrot",
+    "color": "#3D9A3D",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "106": {
+    "plantId": 106,
+    "commonName": "Chamomile",
+    "color": "#E1DB93",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "107": {
+    "plantId": 107,
+    "commonName": "Chives",
+    "color": "#3B8F3B",
+    "scientificName": "Allium schoenoprasum",
+    "status": "scenario",
+    "layer": 4,
+    "heightM": 0.4,
+    "diameterM": 0.3,
+    "minSunH": 5,
+    "moisture": 2,
+    "yearsToSize": 2,
+    "bloomMonth": 5
+  },
+  "108": {
+    "plantId": 108,
+    "commonName": "Cilantro",
+    "color": "#398539",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "109": {
+    "plantId": 109,
+    "commonName": "Corn - Gourmet Popcorn",
+    "color": "#46C046",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "110": {
+    "plantId": 110,
+    "commonName": "Corn - Hopi Maize",
+    "color": "#3B923B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "111": {
+    "plantId": 111,
+    "commonName": "Corn - Snow Puff Popcorn",
+    "color": "#40B140",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "112": {
+    "plantId": 112,
+    "commonName": "Corn - Sweet Corn",
+    "color": "#48C248",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "113": {
+    "plantId": 113,
+    "commonName": "Cucumber",
+    "color": "#388038",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "114": {
+    "plantId": 114,
+    "commonName": "Daisy",
+    "color": "#3EA43E",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "115": {
+    "plantId": 115,
+    "commonName": "Fennel",
+    "color": "#41BD41",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "116": {
+    "plantId": 116,
+    "commonName": "Forget Me Not",
+    "color": "#41B641",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "117": {
+    "plantId": 117,
+    "commonName": "Foxglove",
+    "color": "#3B913B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "118": {
+    "plantId": 118,
+    "commonName": "Garden Bean",
+    "color": "#3A893A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "119": {
+    "plantId": 119,
+    "commonName": "Honeydew",
+    "color": "#3B923B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "120": {
+    "plantId": 120,
+    "commonName": "Kale",
+    "color": "#4BC44B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "121": {
+    "plantId": 121,
+    "commonName": "Lavender",
+    "color": "#9950CD",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "122": {
+    "plantId": 122,
+    "commonName": "Lemon Balm",
+    "color": "#3EA53E",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "123": {
+    "plantId": 123,
+    "commonName": "Lettuce",
+    "color": "#4BC44B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "124": {
+    "plantId": 124,
+    "commonName": "Marigold",
+    "color": "#E98C4A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "125": {
+    "plantId": 125,
+    "commonName": "Mesclun",
+    "color": "#3A8D3A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "126": {
+    "plantId": 126,
+    "commonName": "Morning Glory",
+    "color": "#3D993D",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "127": {
+    "plantId": 127,
+    "commonName": "Nasturtium",
+    "color": "#40B140",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "128": {
+    "plantId": 128,
+    "commonName": "Onion (Bunching)",
+    "color": "#41BB41",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "129": {
+    "plantId": 129,
+    "commonName": "Oregano",
+    "color": "#3EA23E",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "130": {
+    "plantId": 130,
+    "commonName": "Parsley",
+    "color": "#45BF45",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "131": {
+    "plantId": 131,
+    "commonName": "Parsley",
+    "color": "#45BF45",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "132": {
+    "plantId": 132,
+    "commonName": "Pea - Burpeeana Early",
+    "color": "#41B641",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "133": {
+    "plantId": 133,
+    "commonName": "Pea - Dual Peas",
+    "color": "#40AF40",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "134": {
+    "plantId": 134,
+    "commonName": "Pea - Spring Peas",
+    "color": "#3FAB3F",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "135": {
+    "plantId": 135,
+    "commonName": "Pea - Sugar Daddy",
+    "color": "#43BE43",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "136": {
+    "plantId": 136,
+    "commonName": "Pea - Sweet",
+    "color": "#47C047",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "137": {
+    "plantId": 137,
+    "commonName": "Pepper - Cayenne Long Slim Red",
+    "color": "#CF4545",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "138": {
+    "plantId": 138,
+    "commonName": "Pepper - Cubanelle",
+    "color": "#3C933C",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "139": {
+    "plantId": 139,
+    "commonName": "Pepper - Grand Bell Mix",
+    "color": "#3FAA3F",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "140": {
+    "plantId": 140,
+    "commonName": "Poppies",
+    "color": "#41B941",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "141": {
+    "plantId": 141,
+    "commonName": "Radish",
+    "color": "#3A8C3A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "142": {
+    "plantId": 142,
+    "commonName": "Rainbow Carrots",
+    "color": "#4BC34B",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "143": {
+    "plantId": 143,
+    "commonName": "Rosemary",
+    "color": "#C94A4A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "144": {
+    "plantId": 144,
+    "commonName": "Sage",
+    "color": "#3A8D3A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "145": {
+    "plantId": 145,
+    "commonName": "Snapdragon",
+    "color": "#3FAA3F",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "146": {
+    "plantId": 146,
+    "commonName": "Squash - Butternut",
+    "color": "#3FAC3F",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "147": {
+    "plantId": 147,
+    "commonName": "Summer Squash 'Green Eggs'",
+    "color": "#37BE37",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "148": {
+    "plantId": 148,
+    "commonName": "Thyme",
+    "color": "#44BF44",
+    "scientificName": "Thymus vulgaris",
+    "status": "scenario",
+    "layer": 5,
+    "heightM": 0.3,
+    "diameterM": 0.4,
+    "minSunH": 6,
+    "moisture": 1,
+    "yearsToSize": 2,
+    "bloomMonth": 6
+  },
+  "149": {
+    "plantId": 149,
+    "commonName": "Tomato - Big Boy Hybrid Heirloom",
+    "color": "#4CC44C",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "150": {
+    "plantId": 150,
+    "commonName": "Tomato - Black Sea Man",
+    "color": "#202040",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "151": {
+    "plantId": 151,
+    "commonName": "Tomato - Monster",
+    "color": "#388038",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "152": {
+    "plantId": 152,
+    "commonName": "Tomato - Yellow Pear",
+    "color": "#D9CE57",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "153": {
+    "plantId": 153,
+    "commonName": "Wildflower Mix (Shade)",
+    "color": "#3A8C3A",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "154": {
+    "plantId": 154,
+    "commonName": "Wildflower Mix (Sunny)",
+    "color": "#40B440",
+    "scientificName": null,
+    "status": "identity-only"
+  },
+  "155": {
+    "plantId": 155,
+    "commonName": "Zucchini",
+    "color": "#3EA03E",
+    "scientificName": null,
+    "status": "identity-only"
+  }
+}

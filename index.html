@@ -324,8 +324,8 @@
             <input id="valueId" type="number" min="0" step="1" value="1" />
           </div>
           <div style="width: 96px;">
-            <label>Pos (1–6)</label>
-            <input id="slotPos" type="number" min="1" max="6" step="1" value="1" />
+            <label>Pos (1–64)</label>
+            <input id="slotPos" type="number" min="1" max="64" step="1" value="1" />
           </div>
           <div style="width: 120px; display:flex; gap:10px; align-items:flex-end;">
             <label style="display:flex; align-items:center; gap:8px; margin:0;">
@@ -435,6 +435,16 @@
           <div>Color</div><div class="mono" id="selColor">—</div>
         </div>
 
+        <details id="records" style="margin:12px 0">
+          <summary style="cursor:pointer;color:#86e3cc">Plant records · seven layers</summary>
+          <p class="footnote">Select a planted hex and choose an entry. Starter sizes and sunlight targets are editable scenarios. Blank means unknown.</p>
+          <select id="recordSlot" aria-label="Plant entry"></select>
+          <form id="recordEditor" hidden>
+            <div id="recordFields" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0"></div>
+            <button class="btn good" type="submit">Save plant record</button>
+          </form>
+          <p class="footnote" id="recordMessage" role="status"></p>
+        </details>
         <div class="sep"></div>
 
         <div class="row">
@@ -640,6 +650,11 @@
         </div>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <div style="flex-basis:100%">
+            <label for="physicalRadius">Ground radius per hex · metres</label>
+            <input id="physicalRadius" type="number" min="0.01" max="1000" step="any" placeholder="Unknown">
+            <p class="footnote" id="physicalNote">Use pointy orientation for Garden. This sets real distances independently of display zoom. Leave blank for an unscaled map.</p>
+          </div>
           <button class="btn primary" id="export">Export JSON</button>
           <input id="importFile" type="file" accept=".json,application/json" />
           <button class="btn" id="importBtn">Import JSON</button>
@@ -742,6 +757,48 @@ toggle at 2,-1
   // REGION: state-model
   const APP_VERSION = "v14.9.18";
   // Generated from import-to-update/PermaGrid_Hex_Grid_IDs_v2.4_with_colors.csv; checked by browser QC.
+// BEGIN PLANT DATA
+// Shared, dependency-free subset of permahex-map-v2. No site coordinates required.
+const PermaPlants = (() => {
+  const layers=['Canopy','Understory','Shrub','Herbaceous','Groundcover','Rhizosphere','Climber'];
+  const numeric={layer:[1,7],heightM:[0,150],diameterM:[0,150],minSunH:[0,24],sunH:[0,24],
+    moisture:[1,5],yearsToSize:[1,400],bloomMonth:[0,12],rootRadiusM:[0,150],unitCost:[0,1e6],
+    xM:[-1e5,1e5],yM:[-1e5,1e5],lat:[-90,90],lon:[-180,180],plantYear:[0,500],quantity:[1,1e6]};
+  const textFields='commonName scientificName cultivar rootstock guild plantingWindow harvestWindow pollination support maintenance succession source soilNote currency'.split(' ');
+  function check(p,id,seen=new Set()){
+    if(!p || typeof p.id!=='string' || !/^[\w.:-]{1,100}$/.test(p.id) || seen.has(p.id))
+      throw Error('Missing, invalid or duplicate specimen ID');
+    seen.add(p.id);
+    if(!Number.isSafeInteger(id)||id<1||p.plantId!==id) throw Error('Plant ID and tile ID differ');
+    for(const [key,[a,b]] of Object.entries(numeric)){
+      const v=p[key]; if(v==null)continue;
+      if(!Number.isFinite(v)||v<a||v>b||(['layer','quantity','bloomMonth','moisture','plantYear'].includes(key)&&!Number.isInteger(v)))throw Error('Invalid '+key);
+    }
+    for(const k of textFields)if(p[k]!=null&&(typeof p[k]!=='string'||p[k].length>512))throw Error('Invalid '+k);
+    for(const [x,y] of [['xM','yM'],['lat','lon']])if((p[x]==null)!==(p[y]==null))throw Error('Incomplete coordinates');
+    return p;
+  }
+  function validate(map){
+    const seen=new Set(), cells=new Set();
+    if(map.planting && (!Number.isInteger(map.grid?.radius)||map.grid.radius<1||map.grid.radius>200))throw Error('Invalid planning grid');
+    if(!Array.isArray(map.tiles)||map.tiles.length>120601)throw Error('Invalid tiles');
+    if(map.planting && (map.planting.version!=='planting-v1'||!(Number.isFinite(map.planting.cellRadiusM)&&map.planting.cellRadiusM>0)))throw Error('Unknown planting version or scale');
+    for(const t of map.tiles){
+      if(t.slots!=null && (!Array.isArray(t.slots)||t.slots.length>64))throw Error('At most 64 entries per cell');
+      const key=t.q+','+t.r;
+      if(map.planting && (cells.has(key)||!Number.isInteger(t.q)||!Number.isInteger(t.r)||!Number.isInteger(map.grid?.radius)||map.grid.radius>200||Math.max(Math.abs(t.q),Math.abs(t.r),Math.abs(t.q+t.r))>map.grid.radius))throw Error('Invalid or duplicate planting cell');
+      cells.add(key);
+      for(const s of [t,...(t.slots||[])])if(s?.specimen!=null){
+        if(s.type!=='plant'||(s===t&&t.slots?.some(Boolean)))throw Error('Put each specimen on its plant entry');
+        check(s.specimen,s.value,seen);
+      }
+    }
+    return map;
+  }
+  return {layers,check,validate,numeric,textFields};
+})();
+const plantProfiles={"1":{"plantId":1,"commonName":"Black Locust","color":"#DEDED7","scientificName":null,"status":"identity-only"},"2":{"plantId":2,"commonName":"American Ginseng","color":"#398839","scientificName":null,"status":"identity-only"},"3":{"plantId":3,"commonName":"Sugar Maple","color":"#3FA63F","scientificName":"Acer saccharum","status":"scenario","layer":1,"heightM":22,"diameterM":14,"minSunH":4,"moisture":2,"yearsToSize":35,"bloomMonth":4},"4":{"plantId":4,"commonName":"White Oak","color":"#EBEBDF","scientificName":"Quercus alba","status":"scenario","layer":1,"heightM":22,"diameterM":19,"minSunH":6,"moisture":2,"yearsToSize":40,"bloomMonth":5},"5":{"plantId":5,"commonName":"American Beech","color":"#3D9E3D","scientificName":null,"status":"identity-only"},"6":{"plantId":6,"commonName":"Pawpaw","color":"#40AF40","scientificName":"Asimina triloba","status":"scenario","layer":2,"heightM":5,"diameterM":4,"minSunH":4,"moisture":3,"yearsToSize":12,"bloomMonth":5,"pollination":"Verify compatible pollen source and flowering overlap"},"7":{"plantId":7,"commonName":"Serviceberry","color":"#388038","scientificName":"Amelanchier spp.","status":"scenario","layer":2,"heightM":5,"diameterM":4,"minSunH":4,"moisture":2,"yearsToSize":10,"bloomMonth":4},"8":{"plantId":8,"commonName":"Hazelnut","color":"#3A893A","scientificName":"Corylus spp.","status":"scenario","layer":3,"heightM":4,"diameterM":4,"minSunH":6,"moisture":2,"yearsToSize":8,"bloomMonth":3,"pollination":"Verify compatible pollen source and flowering overlap"},"9":{"plantId":9,"commonName":"Shiitake","color":"#43BE43","scientificName":null,"status":"identity-only"},"10":{"plantId":10,"commonName":"Elderberry","color":"#562679","scientificName":"Sambucus canadensis","status":"scenario","layer":3,"heightM":3,"diameterM":3,"minSunH":6,"moisture":3,"yearsToSize":5,"bloomMonth":6},"11":{"plantId":11,"commonName":"Black Walnut","color":"#1F1F3C","scientificName":null,"status":"identity-only"},"12":{"plantId":12,"commonName":"Jerusalem Artichoke","color":"#3B903B","scientificName":"Helianthus tuberosus","status":"scenario","layer":6,"heightM":2.5,"diameterM":1,"minSunH":6,"moisture":2,"yearsToSize":1,"bloomMonth":9},"13":{"plantId":13,"commonName":"Comfrey","color":"#3A8A3A","scientificName":null,"status":"identity-only"},"14":{"plantId":14,"commonName":"Anise Hyssop","color":"#3FAB3F","scientificName":"Agastache foeniculum","status":"scenario","layer":4,"heightM":1,"diameterM":0.6,"minSunH":6,"moisture":2,"yearsToSize":2,"bloomMonth":7},"15":{"plantId":15,"commonName":"Garlic","color":"#3A8A3A","scientificName":"Allium sativum","status":"scenario","layer":6,"heightM":0.6,"diameterM":0.2,"minSunH":6,"moisture":2,"yearsToSize":1,"bloomMonth":0},"16":{"plantId":16,"commonName":"Corn","color":"#3B8E3B","scientificName":null,"status":"identity-only"},"17":{"plantId":17,"commonName":"Blueberry","color":"#3781CC","scientificName":"Vaccinium spp.","status":"scenario","layer":3,"heightM":1.6,"diameterM":1.5,"minSunH":6,"moisture":3,"yearsToSize":7,"bloomMonth":5,"pollination":"Verify compatible pollen source and flowering overlap","soilNote":"Check acidic soil and drainage"},"18":{"plantId":18,"commonName":"Raspberry","color":"#C83232","scientificName":"Rubus spp.","status":"scenario","layer":3,"heightM":1.6,"diameterM":1,"minSunH":6,"moisture":2,"yearsToSize":3,"bloomMonth":6},"19":{"plantId":19,"commonName":"Apple","color":"#3FAC3F","scientificName":"Malus domestica","status":"scenario","layer":2,"heightM":4,"diameterM":4.5,"minSunH":8,"moisture":2,"yearsToSize":10,"bloomMonth":5,"pollination":"Verify compatible pollen source and flowering overlap"},"20":{"plantId":20,"commonName":"Chestnut","color":"#388038","scientificName":"Castanea spp.","status":"scenario","layer":1,"heightM":16,"diameterM":13,"minSunH":6,"moisture":2,"yearsToSize":25,"bloomMonth":6,"pollination":"Verify compatible pollen source and flowering overlap"},"21":{"plantId":21,"commonName":"American Persimmon","color":"#398539","scientificName":"Diospyros virginiana","status":"scenario","layer":1,"heightM":13,"diameterM":8,"minSunH":6,"moisture":2,"yearsToSize":20,"bloomMonth":6},"22":{"plantId":22,"commonName":"Pear","color":"#3FA73F","scientificName":"Pyrus spp.","status":"scenario","layer":2,"heightM":5,"diameterM":4,"minSunH":8,"moisture":2,"yearsToSize":10,"bloomMonth":5,"pollination":"Verify compatible pollen source and flowering overlap"},"23":{"plantId":23,"commonName":"Plum","color":"#8031B8","scientificName":null,"status":"identity-only"},"24":{"plantId":24,"commonName":"Sour Cherry","color":"#C93A3A","scientificName":"Prunus cerasus","status":"scenario","layer":2,"heightM":4,"diameterM":4,"minSunH":8,"moisture":2,"yearsToSize":8,"bloomMonth":5},"25":{"plantId":25,"commonName":"Peach","color":"#388238","scientificName":null,"status":"identity-only"},"26":{"plantId":26,"commonName":"Hardy Apricot","color":"#4CC44C","scientificName":null,"status":"identity-only"},"27":{"plantId":27,"commonName":"Quince","color":"#4CC44C","scientificName":null,"status":"identity-only"},"28":{"plantId":28,"commonName":"Asian Pear","color":"#41B641","scientificName":null,"status":"identity-only"},"29":{"plantId":29,"commonName":"Hardy Kiwi","color":"#3EA13E","scientificName":null,"status":"identity-only"},"30":{"plantId":30,"commonName":"Grapevine (cold-hardy)","color":"#602B86","scientificName":"Vitis spp.","status":"scenario","layer":7,"heightM":2.3,"diameterM":2,"minSunH":7,"moisture":2,"yearsToSize":5,"bloomMonth":6,"support":"Provide a trellis or suitable support"},"31":{"plantId":31,"commonName":"Honeyberry / Haskap","color":"#4BC44B","scientificName":null,"status":"identity-only"},"32":{"plantId":32,"commonName":"American Plum","color":"#692E93","scientificName":"Prunus americana","status":"scenario","layer":2,"heightM":5,"diameterM":4,"minSunH":6,"moisture":2,"yearsToSize":8,"bloomMonth":5,"pollination":"Verify compatible pollen source and flowering overlap"},"33":{"plantId":33,"commonName":"Black Currant","color":"#AD3535","scientificName":null,"status":"identity-only"},"34":{"plantId":34,"commonName":"Gooseberry","color":"#41BC41","scientificName":null,"status":"identity-only"},"35":{"plantId":35,"commonName":"Butternut / Heartnut","color":"#40B140","scientificName":null,"status":"identity-only"},"36":{"plantId":36,"commonName":"Wild Strawberry","color":"#B23131","scientificName":"Fragaria virginiana","status":"scenario","layer":5,"heightM":0.2,"diameterM":0.5,"minSunH":4,"moisture":2,"yearsToSize":2,"bloomMonth":5},"37":{"plantId":37,"commonName":"Juneberry / Serviceberry (cultivar)","color":"#41B841","scientificName":null,"status":"identity-only"},"38":{"plantId":38,"commonName":"Aronia / Chokeberry","color":"#3EA23E","scientificName":"Aronia spp.","status":"scenario","layer":3,"heightM":2,"diameterM":2,"minSunH":4,"moisture":3,"yearsToSize":5,"bloomMonth":5},"39":{"plantId":39,"commonName":"American Cranberrybush","color":"#CA3535","scientificName":null,"status":"identity-only"},"40":{"plantId":40,"commonName":"Nannyberry","color":"#3A8C3A","scientificName":null,"status":"identity-only"},"41":{"plantId":41,"commonName":"Red-osier Dogwood","color":"#C03737","scientificName":"Cornus sericea","status":"scenario","layer":3,"heightM":2.5,"diameterM":3,"minSunH":4,"moisture":4,"yearsToSize":5,"bloomMonth":6},"42":{"plantId":42,"commonName":"Wild Grape","color":"#5C2A80","scientificName":null,"status":"identity-only"},"43":{"plantId":43,"commonName":"Groundnut","color":"#40B440","scientificName":"Apios americana","status":"scenario","layer":7,"heightM":2,"diameterM":1,"minSunH":4,"moisture":3,"yearsToSize":2,"bloomMonth":8,"support":"Provide a trellis or suitable support"},"44":{"plantId":44,"commonName":"Beach Plum","color":"#7F31B7","scientificName":null,"status":"identity-only"},"45":{"plantId":45,"commonName":"Mulberry","color":"#47C147","scientificName":null,"status":"identity-only"},"46":{"plantId":46,"commonName":"Blackberry (hardy)","color":"#441E5F","scientificName":null,"status":"identity-only"},"47":{"plantId":47,"commonName":"Sea Buckthorn","color":"#3B903B","scientificName":null,"status":"identity-only"},"48":{"plantId":48,"commonName":"Rose (hips)","color":"#D45C5C","scientificName":null,"status":"identity-only"},"49":{"plantId":49,"commonName":"Honey Locust","color":"#B3DAB3","scientificName":null,"status":"identity-only"},"50":{"plantId":50,"commonName":"Yarrow","color":"#D5D5BA","scientificName":"Achillea millefolium","status":"scenario","layer":4,"heightM":0.7,"diameterM":0.5,"minSunH":6,"moisture":1,"yearsToSize":2,"bloomMonth":6},"51":{"plantId":51,"commonName":"Echinacea / Purple Coneflower","color":"#8D41C3","scientificName":"Echinacea purpurea","status":"scenario","layer":4,"heightM":1,"diameterM":0.6,"minSunH":6,"moisture":2,"yearsToSize":3,"bloomMonth":7},"52":{"plantId":52,"commonName":"Bee Balm / Wild Bergamot","color":"#CF4545","scientificName":"Monarda fistulosa","status":"scenario","layer":4,"heightM":1,"diameterM":0.8,"minSunH":5,"moisture":2,"yearsToSize":2,"bloomMonth":7},"53":{"plantId":53,"commonName":"Calendula","color":"#DC8344","scientificName":null,"status":"identity-only"},"54":{"plantId":54,"commonName":"Chamomile","color":"#E1DB93","scientificName":null,"status":"identity-only"},"55":{"plantId":55,"commonName":"Peppermint","color":"#3B913B","scientificName":null,"status":"identity-only"},"56":{"plantId":56,"commonName":"Lemon Balm","color":"#3EA53E","scientificName":null,"status":"identity-only"},"57":{"plantId":57,"commonName":"Valerian","color":"#387F38","scientificName":null,"status":"identity-only"},"58":{"plantId":58,"commonName":"Skullcap","color":"#49C249","scientificName":null,"status":"identity-only"},"59":{"plantId":59,"commonName":"Stinging Nettle","color":"#398639","scientificName":null,"status":"identity-only"},"60":{"plantId":60,"commonName":"Chives","color":"#3B8F3B","scientificName":"Allium schoenoprasum","status":"scenario","layer":4,"heightM":0.4,"diameterM":0.3,"minSunH":5,"moisture":2,"yearsToSize":2,"bloomMonth":5},"61":{"plantId":61,"commonName":"Horseradish","color":"#4DC54D","scientificName":null,"status":"identity-only"},"62":{"plantId":62,"commonName":"Ramps","color":"#40B240","scientificName":"Allium tricoccum","status":"scenario","layer":6,"heightM":0.3,"diameterM":0.2,"minSunH":2,"moisture":3,"yearsToSize":5,"bloomMonth":7},"63":{"plantId":63,"commonName":"Goldenseal","color":"#D0B945","scientificName":null,"status":"identity-only"},"64":{"plantId":64,"commonName":"Winter Squash","color":"#3FA63F","scientificName":null,"status":"identity-only"},"65":{"plantId":65,"commonName":"Zucchini / Summer Squash","color":"#40B140","scientificName":null,"status":"identity-only"},"66":{"plantId":66,"commonName":"Pole Bean","color":"#4BC34B","scientificName":"Phaseolus vulgaris","status":"scenario","layer":7,"heightM":2,"diameterM":0.4,"minSunH":6,"moisture":2,"yearsToSize":1,"bloomMonth":7,"support":"Provide a trellis or suitable support"},"67":{"plantId":67,"commonName":"Dry Bean","color":"#398439","scientificName":null,"status":"identity-only"},"68":{"plantId":68,"commonName":"Pea","color":"#42BD42","scientificName":null,"status":"identity-only"},"69":{"plantId":69,"commonName":"Sunflower","color":"#DBCE3A","scientificName":null,"status":"identity-only"},"70":{"plantId":70,"commonName":"Potato","color":"#3EA13E","scientificName":null,"status":"identity-only"},"71":{"plantId":71,"commonName":"Sweet Potato","color":"#388238","scientificName":null,"status":"identity-only"},"72":{"plantId":72,"commonName":"Tomato","color":"#3B8E3B","scientificName":null,"status":"identity-only"},"73":{"plantId":73,"commonName":"Pepper","color":"#3D993D","scientificName":null,"status":"identity-only"},"74":{"plantId":74,"commonName":"Lettuce","color":"#4BC44B","scientificName":null,"status":"identity-only"},"75":{"plantId":75,"commonName":"Kale","color":"#4BC44B","scientificName":null,"status":"identity-only"},"76":{"plantId":76,"commonName":"Carrot","color":"#3D9A3D","scientificName":null,"status":"identity-only"},"77":{"plantId":77,"commonName":"Onion","color":"#3B8E3B","scientificName":"Allium cepa","status":"scenario","layer":6,"heightM":0.5,"diameterM":0.15,"minSunH":6,"moisture":2,"yearsToSize":1,"bloomMonth":0},"78":{"plantId":78,"commonName":"White Clover","color":"#D6D6C7","scientificName":"Trifolium repens","status":"scenario","layer":5,"heightM":0.2,"diameterM":0.5,"minSunH":4,"moisture":2,"yearsToSize":1,"bloomMonth":6},"100":{"plantId":100,"commonName":"Unknown Tree","color":"#388738","scientificName":null,"status":"identity-only"},"101":{"plantId":101,"commonName":"Asparagus","color":"#398439","scientificName":null,"status":"identity-only"},"102":{"plantId":102,"commonName":"Basil","color":"#3D9A3D","scientificName":null,"status":"identity-only"},"103":{"plantId":103,"commonName":"Calendula","color":"#DC8344","scientificName":null,"status":"identity-only"},"104":{"plantId":104,"commonName":"Cantaloupe","color":"#3A8D3A","scientificName":null,"status":"identity-only"},"105":{"plantId":105,"commonName":"Carrot","color":"#3D9A3D","scientificName":null,"status":"identity-only"},"106":{"plantId":106,"commonName":"Chamomile","color":"#E1DB93","scientificName":null,"status":"identity-only"},"107":{"plantId":107,"commonName":"Chives","color":"#3B8F3B","scientificName":"Allium schoenoprasum","status":"scenario","layer":4,"heightM":0.4,"diameterM":0.3,"minSunH":5,"moisture":2,"yearsToSize":2,"bloomMonth":5},"108":{"plantId":108,"commonName":"Cilantro","color":"#398539","scientificName":null,"status":"identity-only"},"109":{"plantId":109,"commonName":"Corn - Gourmet Popcorn","color":"#46C046","scientificName":null,"status":"identity-only"},"110":{"plantId":110,"commonName":"Corn - Hopi Maize","color":"#3B923B","scientificName":null,"status":"identity-only"},"111":{"plantId":111,"commonName":"Corn - Snow Puff Popcorn","color":"#40B140","scientificName":null,"status":"identity-only"},"112":{"plantId":112,"commonName":"Corn - Sweet Corn","color":"#48C248","scientificName":null,"status":"identity-only"},"113":{"plantId":113,"commonName":"Cucumber","color":"#388038","scientificName":null,"status":"identity-only"},"114":{"plantId":114,"commonName":"Daisy","color":"#3EA43E","scientificName":null,"status":"identity-only"},"115":{"plantId":115,"commonName":"Fennel","color":"#41BD41","scientificName":null,"status":"identity-only"},"116":{"plantId":116,"commonName":"Forget Me Not","color":"#41B641","scientificName":null,"status":"identity-only"},"117":{"plantId":117,"commonName":"Foxglove","color":"#3B913B","scientificName":null,"status":"identity-only"},"118":{"plantId":118,"commonName":"Garden Bean","color":"#3A893A","scientificName":null,"status":"identity-only"},"119":{"plantId":119,"commonName":"Honeydew","color":"#3B923B","scientificName":null,"status":"identity-only"},"120":{"plantId":120,"commonName":"Kale","color":"#4BC44B","scientificName":null,"status":"identity-only"},"121":{"plantId":121,"commonName":"Lavender","color":"#9950CD","scientificName":null,"status":"identity-only"},"122":{"plantId":122,"commonName":"Lemon Balm","color":"#3EA53E","scientificName":null,"status":"identity-only"},"123":{"plantId":123,"commonName":"Lettuce","color":"#4BC44B","scientificName":null,"status":"identity-only"},"124":{"plantId":124,"commonName":"Marigold","color":"#E98C4A","scientificName":null,"status":"identity-only"},"125":{"plantId":125,"commonName":"Mesclun","color":"#3A8D3A","scientificName":null,"status":"identity-only"},"126":{"plantId":126,"commonName":"Morning Glory","color":"#3D993D","scientificName":null,"status":"identity-only"},"127":{"plantId":127,"commonName":"Nasturtium","color":"#40B140","scientificName":null,"status":"identity-only"},"128":{"plantId":128,"commonName":"Onion (Bunching)","color":"#41BB41","scientificName":null,"status":"identity-only"},"129":{"plantId":129,"commonName":"Oregano","color":"#3EA23E","scientificName":null,"status":"identity-only"},"130":{"plantId":130,"commonName":"Parsley","color":"#45BF45","scientificName":null,"status":"identity-only"},"131":{"plantId":131,"commonName":"Parsley","color":"#45BF45","scientificName":null,"status":"identity-only"},"132":{"plantId":132,"commonName":"Pea - Burpeeana Early","color":"#41B641","scientificName":null,"status":"identity-only"},"133":{"plantId":133,"commonName":"Pea - Dual Peas","color":"#40AF40","scientificName":null,"status":"identity-only"},"134":{"plantId":134,"commonName":"Pea - Spring Peas","color":"#3FAB3F","scientificName":null,"status":"identity-only"},"135":{"plantId":135,"commonName":"Pea - Sugar Daddy","color":"#43BE43","scientificName":null,"status":"identity-only"},"136":{"plantId":136,"commonName":"Pea - Sweet","color":"#47C047","scientificName":null,"status":"identity-only"},"137":{"plantId":137,"commonName":"Pepper - Cayenne Long Slim Red","color":"#CF4545","scientificName":null,"status":"identity-only"},"138":{"plantId":138,"commonName":"Pepper - Cubanelle","color":"#3C933C","scientificName":null,"status":"identity-only"},"139":{"plantId":139,"commonName":"Pepper - Grand Bell Mix","color":"#3FAA3F","scientificName":null,"status":"identity-only"},"140":{"plantId":140,"commonName":"Poppies","color":"#41B941","scientificName":null,"status":"identity-only"},"141":{"plantId":141,"commonName":"Radish","color":"#3A8C3A","scientificName":null,"status":"identity-only"},"142":{"plantId":142,"commonName":"Rainbow Carrots","color":"#4BC34B","scientificName":null,"status":"identity-only"},"143":{"plantId":143,"commonName":"Rosemary","color":"#C94A4A","scientificName":null,"status":"identity-only"},"144":{"plantId":144,"commonName":"Sage","color":"#3A8D3A","scientificName":null,"status":"identity-only"},"145":{"plantId":145,"commonName":"Snapdragon","color":"#3FAA3F","scientificName":null,"status":"identity-only"},"146":{"plantId":146,"commonName":"Squash - Butternut","color":"#3FAC3F","scientificName":null,"status":"identity-only"},"147":{"plantId":147,"commonName":"Summer Squash 'Green Eggs'","color":"#37BE37","scientificName":null,"status":"identity-only"},"148":{"plantId":148,"commonName":"Thyme","color":"#44BF44","scientificName":"Thymus vulgaris","status":"scenario","layer":5,"heightM":0.3,"diameterM":0.4,"minSunH":6,"moisture":1,"yearsToSize":2,"bloomMonth":6},"149":{"plantId":149,"commonName":"Tomato - Big Boy Hybrid Heirloom","color":"#4CC44C","scientificName":null,"status":"identity-only"},"150":{"plantId":150,"commonName":"Tomato - Black Sea Man","color":"#202040","scientificName":null,"status":"identity-only"},"151":{"plantId":151,"commonName":"Tomato - Monster","color":"#388038","scientificName":null,"status":"identity-only"},"152":{"plantId":152,"commonName":"Tomato - Yellow Pear","color":"#D9CE57","scientificName":null,"status":"identity-only"},"153":{"plantId":153,"commonName":"Wildflower Mix (Shade)","color":"#3A8C3A","scientificName":null,"status":"identity-only"},"154":{"plantId":154,"commonName":"Wildflower Mix (Sunny)","color":"#40B440","scientificName":null,"status":"identity-only"},"155":{"plantId":155,"commonName":"Zucchini","color":"#3EA03E","scientificName":null,"status":"identity-only"}};
+// END PLANT DATA
   const DEFAULT_DICTIONARY_CSV = "type,id,name,color\nplant,1,Black Locust,#DEDED7\nplant,2,American Ginseng,#398839\nplant,3,Sugar Maple,#3FA63F\nplant,4,White Oak,#EBEBDF\nplant,5,American Beech,#3D9E3D\nplant,6,Pawpaw,#40AF40\nplant,7,Serviceberry,#388038\nplant,8,Hazelnut,#3A893A\nplant,9,Shiitake,#43BE43\nplant,10,Elderberry,#562679\nplant,11,Black Walnut,#1F1F3C\nplant,12,Jerusalem Artichoke,#3B903B\nplant,13,Comfrey,#3A8A3A\nplant,14,Anise Hyssop,#3FAB3F\nplant,15,Garlic,#3A8A3A\nplant,16,Corn,#3B8E3B\nplant,17,Blueberry,#3781CC\nplant,18,Raspberry,#C83232\nplant,19,Apple,#3FAC3F\nplant,20,Chestnut,#388038\nplant,21,American Persimmon,#398539\nplant,22,Pear,#3FA73F\nplant,23,Plum,#8031B8\nplant,24,Sour Cherry,#C93A3A\nplant,25,Peach,#388238\nplant,26,Hardy Apricot,#4CC44C\nplant,27,Quince,#4CC44C\nplant,28,Asian Pear,#41B641\nplant,29,Hardy Kiwi,#3EA13E\nplant,30,Grapevine (cold-hardy),#602B86\nplant,31,Honeyberry / Haskap,#4BC44B\nplant,32,American Plum,#692E93\nplant,33,Black Currant,#AD3535\nplant,34,Gooseberry,#41BC41\nplant,35,Butternut / Heartnut,#40B140\nplant,36,Wild Strawberry,#B23131\nplant,37,Juneberry / Serviceberry (cultivar),#41B841\nplant,38,Aronia / Chokeberry,#3EA23E\nplant,39,American Cranberrybush,#CA3535\nplant,40,Nannyberry,#3A8C3A\nplant,41,Red-osier Dogwood,#C03737\nplant,42,Wild Grape,#5C2A80\nplant,43,Groundnut,#40B440\nplant,44,Beach Plum,#7F31B7\nplant,45,Mulberry,#47C147\nplant,46,Blackberry (hardy),#441E5F\nplant,47,Sea Buckthorn,#3B903B\nplant,48,Rose (hips),#D45C5C\nplant,49,Honey Locust,#B3DAB3\nplant,50,Yarrow,#D5D5BA\nplant,51,Echinacea / Purple Coneflower,#8D41C3\nplant,52,Bee Balm / Wild Bergamot,#CF4545\nplant,53,Calendula,#DC8344\nplant,54,Chamomile,#E1DB93\nplant,55,Peppermint,#3B913B\nplant,56,Lemon Balm,#3EA53E\nplant,57,Valerian,#387F38\nplant,58,Skullcap,#49C249\nplant,59,Stinging Nettle,#398639\nplant,60,Chives,#3B8F3B\nplant,61,Horseradish,#4DC54D\nplant,62,Ramps,#40B240\nplant,63,Goldenseal,#D0B945\nplant,64,Winter Squash,#3FA63F\nplant,65,Zucchini / Summer Squash,#40B140\nplant,66,Pole Bean,#4BC34B\nplant,67,Dry Bean,#398439\nplant,68,Pea,#42BD42\nplant,69,Sunflower,#DBCE3A\nplant,70,Potato,#3EA13E\nplant,71,Sweet Potato,#388238\nplant,72,Tomato,#3B8E3B\nplant,73,Pepper,#3D993D\nplant,74,Lettuce,#4BC44B\nplant,75,Kale,#4BC44B\nplant,76,Carrot,#3D9A3D\nplant,77,Onion,#3B8E3B\nplant,78,White Clover,#D6D6C7\nplant,100,Unknown Tree,#388738\nplant,101,Asparagus,#398439\nplant,102,Basil,#3D9A3D\nplant,103,Calendula,#DC8344\nplant,104,Cantaloupe,#3A8D3A\nplant,105,Carrot,#3D9A3D\nplant,106,Chamomile,#E1DB93\nplant,107,Chives,#3B8F3B\nplant,108,Cilantro,#398539\nplant,109,Corn - Gourmet Popcorn,#46C046\nplant,110,Corn - Hopi Maize,#3B923B\nplant,111,Corn - Snow Puff Popcorn,#40B140\nplant,112,Corn - Sweet Corn,#48C248\nplant,113,Cucumber,#388038\nplant,114,Daisy,#3EA43E\nplant,115,Fennel,#41BD41\nplant,116,Forget Me Not,#41B641\nplant,117,Foxglove,#3B913B\nplant,118,Garden Bean,#3A893A\nplant,119,Honeydew,#3B923B\nplant,120,Kale,#4BC44B\nplant,121,Lavender,#9950CD\nplant,122,Lemon Balm,#3EA53E\nplant,123,Lettuce,#4BC44B\nplant,124,Marigold,#E98C4A\nplant,125,Mesclun,#3A8D3A\nplant,126,Morning Glory,#3D993D\nplant,127,Nasturtium,#40B140\nplant,128,Onion (Bunching),#41BB41\nplant,129,Oregano,#3EA23E\nplant,130,Parsley,#45BF45\nplant,131,Parsley,#45BF45\nplant,132,Pea - Burpeeana Early,#41B641\nplant,133,Pea - Dual Peas,#40AF40\nplant,134,Pea - Spring Peas,#3FAB3F\nplant,135,Pea - Sugar Daddy,#43BE43\nplant,136,Pea - Sweet,#47C047\nplant,137,Pepper - Cayenne Long Slim Red,#CF4545\nplant,138,Pepper - Cubanelle,#3C933C\nplant,139,Pepper - Grand Bell Mix,#3FAA3F\nplant,140,Poppies,#41B941\nplant,141,Radish,#3A8C3A\nplant,142,Rainbow Carrots,#4BC34B\nplant,143,Rosemary,#C94A4A\nplant,144,Sage,#3A8D3A\nplant,145,Snapdragon,#3FAA3F\nplant,146,Squash - Butternut,#3FAC3F\nplant,147,Summer Squash 'Green Eggs',#37BE37\nplant,148,Thyme,#44BF44\nplant,149,Tomato - Big Boy Hybrid Heirloom,#4CC44C\nplant,150,Tomato - Black Sea Man,#202040\nplant,151,Tomato - Monster,#388038\nplant,152,Tomato - Yellow Pear,#D9CE57\nplant,153,Wildflower Mix (Shade),#3A8C3A\nplant,154,Wildflower Mix (Sunny),#40B440\nplant,155,Zucchini,#3EA03E\npath,1,Woodchip Pathway,#8E4C21\npath,2,Stone Pathway,#BA7924\npath,3,Swale,#834220\npath,4,Berm,#A66423\npath,5,Concrete,#B77724\npath,6,Asphault,#D29725\npath,7,Road,#CB8E25\npath,8,Contour Line (730ft),#E6E6E6\npath,9,Contour Line (720ft),#D3D3D3\npath,10,Contour Line (710ft),#C0C0C0\npath,11,Contour Line (700ft),#ADADAD\npath,12,Contour Line (690ft),#9A9A9A\npath,13,Contour Line (680ft),#888888\npath,14,Contour Line (670ft),#757575\npath,15,Contour Line (660ft),#626262\npath,16,Contour Line (650ft),#4F4F4F\npath,17,Contour Line (640ft),#3C3C3C\nwater,1,Water Spigot,#1E6791\nwater,2,Rain Barrel,#2366A7\nwater,3,Pond,#2860BD\nwater,4,Cistern,#2760BB\nwater,5,River,#20679A\nwater,6,Lake,#2266A4\nwater,7,Storm Drain,#2564AF\nstructure,1,Building,#882CA1\nstructure,2,Wall,#4C2676\nstructure,3,Fire Pit,#57287F\nstructure,4,Utility Pole,#822C9D\nstructure,5,Stairs,#AD2FB6\nstructure,6,Patio,#682A8C\nstructure,7,Deck,#802C9C\nstructure,8,Property Boundary,#722B92";
   const SQRT3 = Math.sqrt(3);
   const ORIENT_POINTY = { f0: SQRT3, f1: SQRT3/2, f2: 0.0, f3: 3/2, b0: SQRT3/3, b1: -1/3, b2: 0.0, b3: 2/3, start_angle: 0.5 };
@@ -956,9 +1013,25 @@ const bgLockEl = document.getElementById('bgLock');
   let history = [];
   let historyIndex = -1;
 
+  let planting, geometryMetadata;
+  const physicalRadius=document.querySelector('#physicalRadius');
+  function showRadius(){
+    const radius=planting?.cellRadiusM??geometryMetadata?.cellRadiusMeters;
+    physicalRadius.value=Number.isFinite(radius)?String(radius):'';
+  }
+  physicalRadius.onchange=()=>{
+    if(!physicalRadius.validity.valid){alert('Set a radius from 0.01 to 1000 metres.');showRadius();return}
+    const radius=physicalRadius.valueAsNumber;
+    if([...tiles.values()].some(t=>recordSlots(t).some(s=>s?.specimen?.xM!=null))){
+      showRadius();alert('This map contains exact positions. Change the radius in Garden and export again to recalculate cells.');return;
+    }
+    planting=Number.isFinite(radius)?{...planting,version:'planting-v1',cellRadiusM:radius}:undefined;
+    geometryMetadata={...geometryMetadata,cellRadiusMeters:planting?.cellRadiusM};
+    pushHistory();
+  };
   function captureState() {
     return {
-      gridRadius,
+      planting, geometryMetadata, gridRadius,
       hexSize: Number(hexSizeEl.value),
       orientation: orientationMode,
       typeColors: { ...typeColors },
@@ -981,6 +1054,7 @@ const bgLockEl = document.getElementById('bgLock');
 
   function applyState(state) {
     if (!state) return;
+    ({planting,geometryMetadata}=state);showRadius();
     // grid radius
     gridRadius = clamp(Math.trunc(Number(state.gridRadius)), 1, 200);
     gridRadiusEl.value = String(gridRadius);
@@ -1056,7 +1130,7 @@ if (bgScaleStepEl && state.ui.bgScaleStep != null) bgScaleStepEl.value = String(
         value: (v.value == null ? null : Math.trunc(Number(v.value))),
         notes: String(v.notes ?? ""),
         colorOverride: v.colorOverride ? normalizeHexColor(v.colorOverride) : null,
-        slots: Array.isArray(v.slots) ? v.slots.map(s => s && s.type ? { type: String(s.type), value: (s.value==null?null:Math.trunc(Number(s.value))), label: (s.label!=null?String(s.label):null) } : null) : null,
+        designFeature:v.designFeature===true||undefined,specimen:v.specimen, slots: Array.isArray(v.slots) ? v.slots.map(s => s && s.type ? { designFeature:s.designFeature===true||undefined,specimen:s.specimen,type: String(s.type), value: (s.value==null?null:Math.trunc(Number(s.value))), label: (s.label!=null?String(s.label):null) } : null) : null,
       });
     }
 
@@ -1267,6 +1341,10 @@ if (bgScaleStepEl && state.ui.bgScaleStep != null) bgScaleStepEl.value = String(
       ctx.fill();
     }
 
+    if(active.length>6){
+      ctx.fillStyle=resolveSlotColor(active[6])||'#193740';
+      ctx.beginPath();ctx.arc(c.x,c.y,layout.size.x*.32,0,Math.PI*2);ctx.fill();
+    }
     return { active, sectorToSlot, center: c, secCorners };
   }
 
@@ -1283,6 +1361,11 @@ const { active, sectorToSlot, center, secCorners } = fillInfo;
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
 
+    if(active.length>6){
+      const text=active.length===7 ? String(active[6].label||active[6].value||'7') : '+'+(active.length-6);
+      ctx.save();ctx.strokeStyle='#16313c';ctx.lineWidth=3/cam.zoom;
+      ctx.strokeText(text,center.x,center.y);ctx.fillText(text,center.x,center.y);ctx.restore();
+    }
     // If mapping merges sectors (n=2 or 3), only label each "position" once.
     const seen = new Set();
     for (let i=0;i<6;i++) {
@@ -1347,7 +1430,53 @@ const { active, sectorToSlot, center, secCorners } = fillInfo;
     return { type, value, label, name };
   }
 
+  const picker=document.querySelector('#recordSlot'),form=document.querySelector('#recordEditor'),msg=document.querySelector('#recordMessage');
+  let currentRecord,recordKey;
+  function recordSlots(tile){return tile?.slots || [tile]}
+  function readRecord(){
+    form.hidden=!picker.value;
+    if(form.hidden)return;
+    const slot=recordSlots(tiles.get(recordKey))[Number(picker.value)];
+    const profile=plantProfiles[slot.value],name=plantDict.get(slot.value)?.name;
+    currentRecord=slot.specimen||{...(profile?.commonName===name?profile:{commonName:name}),plantId:slot.value,id:crypto.randomUUID()};
+    const fields=document.querySelector('#recordFields');fields.replaceChildren();
+    for(const k of ['layer',...PermaPlants.textFields,...Object.keys(PermaPlants.numeric).filter(k=>k!=='layer')]){
+      const label=document.createElement('label'), input=document.createElement(k==='layer'?'select':'input');
+      const names={heightM:'Mature height (m)',diameterM:'Crown diameter (m)',minSunH:'Target sun (h)',sunH:'Estimated sun (h)',moisture:'Moisture (1–5)',yearsToSize:'Years to mature',bloomMonth:'Bloom month (1–12)',rootRadiusM:'Root radius (m)',xM:'East (m)',yM:'South (m)',plantYear:'Installation year',lat:'Latitude',lon:'Longitude',plantingWindow:'Planting window',harvestWindow:'Harvest window'};
+      label.textContent=names[k]||k[0].toUpperCase()+k.slice(1).replace(/([A-Z])/g,' $1').toLowerCase();
+      input.name=k;input.style.width='100%';
+      if(k==='layer'){
+        input.add(new Option('Unknown',''));PermaPlants.layers.forEach((l,i)=>input.add(new Option(l,i+1)));
+      }else if(PermaPlants.numeric[k]){
+        input.type='number';input.step='any';[input.min,input.max]=PermaPlants.numeric[k];
+      }else input.maxLength=512;
+      input.value=currentRecord[k]??'';label.append(input);fields.append(label);
+    }
+    msg.textContent='Specimen '+currentRecord.id+' · GPS fields travel with exported files.';
+  }
+  picker.onchange=readRecord;
+  function listRecords(){
+    const key=lastSelected&&keyOf(lastSelected);
+    const t=tiles.get(key);
+    if(recordKey===key&&picker.tile===t)return;
+    picker.tile=t;recordKey=key;picker.replaceChildren();msg.textContent='';
+    recordSlots(t).forEach((s,i)=>{if(s?.type==='plant'&&s.value&&!s.designFeature)picker.add(new Option((i+1)+' · '+s.value+' '+(s.specimen?.commonName||plantDict.get(s.value)?.name||''),i))});
+    if(!picker.length)picker.add(new Option('Select a plant first',''));
+    readRecord();
+  }
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const t=tiles.get(recordKey),i=Number(picker.value);
+    if(!t||picker.tile!==t||!picker.value)return;
+    const p={...currentRecord};
+    for(const [k,v] of new FormData(form))p[k]=v===''?null:PermaPlants.numeric[k]?Number(v):v;
+    try{PermaPlants.check(p,recordSlots(t)[i].value)}catch(err){msg.textContent=err.message;return}
+    const next=t.slots?{...t,slots:t.slots.map((x,j)=>j===i?{...x,specimen:p}:x)}:{...t,specimen:p};
+    setTile(parseKey(recordKey),next);pushHistory();updateSelectionPanel();picker.value=String(i);readRecord();draw();
+    msg.textContent='Saved '+p.id;
+  };
   function updateSelectionPanel() {
+    listRecords();
     updateChips();
     if (!lastSelected) {
       selAxialEl.textContent = '—';
@@ -1535,7 +1664,7 @@ const { active, sectorToSlot, center, secCorners } = fillInfo;
       value: hasValue ? Math.trunc(tileOrNull.value) : null,
       notes: tileOrNull.notes ?? "",
       colorOverride: hasColor ? normalizeHexColor(tileOrNull.colorOverride) : null,
-      slots: hasSlots ? tileOrNull.slots.slice(0,6) : null
+      designFeature:tileOrNull.designFeature===true||undefined,specimen:tileOrNull.specimen, slots: hasSlots ? tileOrNull.slots.slice(0,64) : null
     });
   }
 
@@ -1561,14 +1690,15 @@ const { active, sectorToSlot, center, secCorners } = fillInfo;
         const stack = !!stackPaintEl?.checked;
 
         if (stack) {
-          const slots = Array.isArray(existing.slots) ? existing.slots.slice(0,6) : Array(6).fill(null);
-          while (slots.length < 6) slots.push(null);
+          const slots = Array.isArray(existing.slots) ? existing.slots.slice() : existing.value ? [{type:existing.type,value:existing.value,specimen:existing.specimen}] : [];
+          while (slots.length < 7) slots.push(null);
 
           const auto = !!slotAutoEl?.checked;
-          let idx = clamp(Math.trunc(Number(slotPosEl?.value || 1)) - 1, 0, 5);
-          if (auto) {
+          let idx = clamp(Math.trunc(Number(slotPosEl?.value || 1)) - 1, 0, 63);
+          if (auto && val>0) {
             const firstEmpty = slots.findIndex(s => !s || !s.type);
-            if (firstEmpty >= 0) idx = firstEmpty;
+            idx = firstEmpty >= 0 ? firstEmpty : slots.length;
+            if(idx>=64)continue;
           }
 
           if (val > 0) {
@@ -1896,7 +2026,7 @@ function exportPlantDictionaryCSV() {
     for (const h of hexes) {
       const t = tiles.get(keyOf(h));
       if (!t) continue;
-      payloadTiles.push({ dq: h.q - anchor.q, dr: h.r - anchor.r, type: t.type, value: t.value ?? null, notes: t.notes ?? "", colorOverride: t.colorOverride ?? null });
+      payloadTiles.push({ slots:t.slots,designFeature:t.designFeature===true||undefined,specimen:t.specimen,dq: h.q - anchor.q, dr: h.r - anchor.r, type: t.type, value: t.value ?? null, notes: t.notes ?? "", colorOverride: t.colorOverride ?? null });
     }
     return { version: "permahex-clipboard-v1", createdAt: new Date().toISOString(), anchor, tiles: payloadTiles };
   }
@@ -1946,15 +2076,22 @@ function exportPlantDictionaryCSV() {
     return internalClipboard;
   }
 
-  async function pasteClipboardAt(anchorHex) {
-    const payload = await readClipboardPayload();
+  async function pasteClipboardAt(anchorHex,options={}) {
+    const payload = options.text?parseClipboardText(options.text):await readClipboardPayload();
     if (!payload || !Array.isArray(payload.tiles)) return;
+    try {PermaPlants.validate(payload)} catch(e){alert(e.message);return}
+    function copyRecord(p){
+      if(!p)return;
+      const {lat,lon,xM,yM,sunH,...rest}=p;
+      return {...rest,id:crypto.randomUUID()};
+    }
     for (const it of payload.tiles) {
+      if(!Number.isInteger(it.dq)||!Number.isInteger(it.dr))continue;
       const h = axial(anchorHex.q + Math.trunc(it.dq), anchorHex.r + Math.trunc(it.dr));
       if (hexDistance(axial(0,0), h) > gridRadius) continue;
-      setTile(h, { type: it.type, value: (it.value == null ? null : Math.trunc(Number(it.value))), notes: String(it.notes ?? ""), colorOverride: it.colorOverride ? normalizeHexColor(it.colorOverride) : null });
+      setTile(h, { designFeature:it.designFeature===true||undefined,specimen:copyRecord(it.specimen),slots:it.slots?.map(s=>s&&({...s,specimen:copyRecord(s.specimen)})),type: it.type, value: (it.value == null ? null : Math.trunc(Number(it.value))), notes: String(it.notes ?? ""), colorOverride: it.colorOverride ? normalizeHexColor(it.colorOverride) : null });
     }
-    draw();
+    pushHistory();updateSelectionPanel();draw();
   }
 
   // Wire events
@@ -2201,7 +2338,7 @@ function exportPlantDictionaryCSV() {
   centerBtn.addEventListener('click', centerGrid);
 
   clearBtn.addEventListener('click', () => {
-    if (confirm('Clear the entire map?')) { tiles.clear(); clearSelection(); pushHistory(); draw(); }
+    if (confirm('Clear the entire map?')) { tiles.clear(); planting=geometryMetadata=undefined; showRadius();clearSelection(); pushHistory(); draw(); }
   });
 
   copyBtn.addEventListener('click', copySelectionToClipboard);
@@ -2330,7 +2467,7 @@ function exportPlantDictionaryCSV() {
 
   exportBtn.addEventListener('click', () => {
     const payload = {
-      version: "permahex-map-v2",
+      version: "permahex-map-v2", planting, geometryMetadata,
       createdAt: new Date().toISOString(),
       layout: { orientation: orientationMode, hexSize: Number(hexSizeEl.value) },
       grid: { shape: "hexagon", radius: gridRadius },
@@ -2341,7 +2478,7 @@ function exportPlantDictionaryCSV() {
         const [q,r] = k.split(',').map(Number);
         const slots = Array.isArray(v.slots) ? v.slots : null;
         const hasSlots = !!(slots && slots.some(x => x && x.type));
-        return { q, r, type: v.type, value: v.value ?? null, notes: v.notes ?? "", colorOverride: v.colorOverride ?? null, slots: hasSlots ? slots : null };
+        return { q, r, designFeature:v.designFeature===true||undefined,specimen:v.specimen,type: v.type, value: v.value ?? null, notes: v.notes ?? "", colorOverride: v.colorOverride ?? null, slots: hasSlots ? slots : null };
       })
     };
     download(`permahex_map_v2_radius${gridRadius}.json`, JSON.stringify(payload, null, 2));
@@ -2429,11 +2566,14 @@ function exportPlantDictionaryCSV() {
   importBtn.addEventListener('click', async () => {
     const f = importFileEl.files?.[0];
     if (!f) { alert('Choose a JSON file first.'); return; }
+    if(f.size>32000000){alert('Map exceeds 32 MB.');return}
     const text = await f.text();
     let data;
     try { data = JSON.parse(text); } catch { alert('Invalid JSON.'); return; }
     if (!data || !data.grid || !Array.isArray(data.tiles)) { alert('This does not look like a permahex map export.'); return; }
 
+    try { PermaPlants.validate(data); } catch(e){alert(e.message);return}
+    ({planting,geometryMetadata}=data);showRadius();
     if (data.layout?.hexSize) hexSizeEl.value = String(clamp(Math.trunc(Number(data.layout.hexSize)), 8, 90));
     if (data.layout?.orientation) {
       orientationMode = (data.layout.orientation === 'flat') ? 'flat' : 'pointy';
@@ -2501,28 +2641,28 @@ function exportPlantDictionaryCSV() {
       const rawType = String(t.type ?? '').trim().toLowerCase();
       const basicType = (rawType === 'plant' || rawType === 'structure' || rawType === 'path' || rawType === 'water') ? rawType : null;
       const importedSlots = Array.isArray(t.slots)
-        ? t.slots.slice(0, 6).map((s) => {
+        ? t.slots.map((s) => {
             if (!s || !s.type) return null;
             const slotType = String(s.type).trim().toLowerCase();
             if (!(slotType === 'plant' || slotType === 'structure' || slotType === 'path' || slotType === 'water')) return null;
             const slotValue = (s.value == null) ? null : Math.trunc(Number(s.value));
             const slotLabel = (s.label == null || String(s.label).trim() === '') ? null : String(s.label);
-            return { type: slotType, value: (slotValue && slotValue > 0) ? slotValue : null, label: slotLabel };
+            return { designFeature:s.designFeature===true||undefined,specimen:s.specimen, type: slotType, value: (slotValue && slotValue > 0) ? slotValue : null, label: slotLabel };
           })
         : null;
       const hasSlots = Array.isArray(importedSlots) && importedSlots.some(s => s && s.type);
       if (hasSlots) {
-        while (importedSlots.length < 6) importedSlots.push(null);
+
         setTile(h, { type: 'multi', value: null, notes, colorOverride, slots: importedSlots });
         continue;
       }
       const value = (t.value == null) ? null : Math.trunc(Number(t.value));
-      setTile(h, { type: basicType || 'plant', value: (value && value > 0) ? value : null, notes, colorOverride, slots: null });
+      setTile(h, { designFeature:t.designFeature===true||undefined,specimen:t.specimen,type: basicType || 'plant', value: (value && value > 0) ? value : null, notes, colorOverride, slots: null });
     }
 
     clearSelection();
     fitToGrid();
-    draw();
+    pushHistory();draw();
   });
 
   // END REGION: input-handling
@@ -3088,7 +3228,7 @@ if (altStrokeActive) {
       if (name === "export_map") {
         // Mirror export button payload
         const payload = {
-          version: "permahex-map-v2",
+          version: "permahex-map-v2", planting, geometryMetadata,
           createdAt: new Date().toISOString(),
           layout: { orientation: orientationMode, hexSize: Number(hexSizeEl.value) },
           grid: { shape: "hexagon", radius: gridRadius },
@@ -3099,7 +3239,7 @@ if (altStrokeActive) {
             const [q,r] = k.split(',').map(Number);
             const slots = Array.isArray(v.slots) ? v.slots : null;
         const hasSlots = !!(slots && slots.some(x => x && x.type));
-        return { q, r, type: v.type, value: v.value ?? null, notes: v.notes ?? "", colorOverride: v.colorOverride ?? null, slots: hasSlots ? slots : null };
+        return { q, r, designFeature:v.designFeature===true||undefined,specimen:v.specimen,type: v.type, value: v.value ?? null, notes: v.notes ?? "", colorOverride: v.colorOverride ?? null, slots: hasSlots ? slots : null };
           })
         };
         return { ok:true, payload };
@@ -3110,7 +3250,9 @@ if (altStrokeActive) {
         if (!payload || typeof payload !== "object") return { ok:false, error:"import_map_payload: payload object required" };
         // Accept the same structure as import button would parse
         // Minimal: translate into state & apply
+        PermaPlants.validate(payload);
         const state = {
+          planting:payload.planting,geometryMetadata:payload.geometryMetadata,
           gridRadius: payload.grid?.radius ?? payload.gridRadius ?? gridRadius,
           hexSize: payload.layout?.hexSize ?? payload.hexSize ?? Number(hexSizeEl.value),
           orientation: payload.layout?.orientation ?? payload.orientation ?? orientationMode,
@@ -3122,7 +3264,7 @@ if (altStrokeActive) {
             locked: payload.background.locked ?? bgLocked,
           } : null,
           ui: payload.ui ?? null,
-          tiles: Array.isArray(payload.tiles) ? payload.tiles.map(t => [`${t.q},${t.r}`, { type:t.type, value:t.value ?? null, notes:t.notes ?? "", colorOverride:t.colorOverride ?? null }]) : []
+          tiles: Array.isArray(payload.tiles) ? payload.tiles.map(t => [`${t.q},${t.r}`, { slots:t.slots,designFeature:t.designFeature===true||undefined,specimen:t.specimen,type:t.type, value:t.value ?? null, notes:t.notes ?? "", colorOverride:t.colorOverride ?? null }]) : []
         };
         applyState(state);
         pushHistory();
