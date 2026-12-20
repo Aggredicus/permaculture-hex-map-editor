@@ -126,3 +126,9 @@ MIT License - feel free to use and modify for your permaculture design needs!
 ## Credits
 
 Designed for Permaculture Design Course students and practitioners. Inspired by Andrew Millison's teachings and Oregon State University's permaculture program.
+
+## Planting records for Living Geometry
+
+Open **Selection → Plant records** after selecting a planted cell. Choose the plant, edit the values, then save. Multi-slot paint preserves the first entry. Up to 64 independent entries fit per cell. Six wedges and a center marker show seven entries, with a count for overflow. Use the picker for the complete list. Copying creates new identities and removes absolute positions and the previous light estimate. Export JSON for lossless transfer. CSV remains the legacy dictionary.
+
+The optional planting-v1 extension keeps permahex-map-v2 compatible. Older applications can lose extra slots and metadata on save. Use the matching builds. See [the data contract](data/README.md).
