@@ -132,3 +132,7 @@ Designed for Permaculture Design Course students and practitioners. Inspired by 
 Open **Selection → Plant records** after selecting a planted cell. Choose the plant, edit the values, then save. Multi-slot paint preserves the first entry. Up to 64 independent entries fit per cell. Six wedges and a center marker show seven entries, with a count for overflow. Use the picker for the complete list. Copying creates new identities and removes absolute positions and the previous light estimate. Export JSON for lossless transfer. CSV remains the legacy dictionary.
 
 The optional planting-v1 extension keeps permahex-map-v2 compatible. Older applications can lose extra slots and metadata on save. Use the matching builds. See [the data contract](data/README.md).
+
+## Premium Features branch
+
+Run `python build.py demo` for the editor with portable records and `python build.py premium` to include the planting schedule, price totals and CSV ledger below Selection. Each emits a separate standalone index.html under dist. Distribution is by edition. Public source remains available. No key or secret is embedded. The matching Garden build uses this branch's catalog and validator.
